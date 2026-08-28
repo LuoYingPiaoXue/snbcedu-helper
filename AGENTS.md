@@ -52,7 +52,8 @@
 This repository is publicly readable. Absolutely never commit:
 - Real student IDs, names, class names, passwords, tokens, dorm/meter numbers, or captured HTTP traffic dumps.
 - Mock and test fixtures must use desensitized placeholders only — e.g. student ID `202600000000`, name `张三`, blank passwords, meter numbers `9000000000xx`.
-- Local-only paths are git-ignored by design: `local.properties`, `.idea/`, `.claude/`, `build/`, `.gradle/`, `captures/`.
+- Local-only files are git-ignored by design: `local.properties`, `.idea/`, `.claude/`, `build/`, `.gradle/`, `captures/`, `keystore.properties`, `*.jks`, `*.keystore`.
+- Release signing: `app/build.gradle.kts` reads `keystore.properties` when present, else falls back to the debug key. Never commit keystores or passwords.
 
 ## 5. Execution Policy
 - **Clean Build Gate**: `./gradlew assembleDebug` must succeed with zero errors and zero warnings; `./gradlew testDebugUnitTest` must pass.
