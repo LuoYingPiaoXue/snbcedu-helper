@@ -1,0 +1,24 @@
+# Gradle
+.gradle/
+build/
+
+# IDE - IntelliJ / Android Studio
+.idea/
+*.iml
+
+# AI assistant local config
+.claude/
+
+# Local configuration
+local.properties
+
+# OS
+.DS_Store
+
+# Android build artifacts
+*.apk
+*.ap_
+captures/
+.externalNativeBuild/
+.cxx/
+.kotlin/

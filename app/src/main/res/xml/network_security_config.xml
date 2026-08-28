@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <!-- 全局禁止明文 HTTP 流量 -->
+    <base-config cleartextTrafficPermitted="false" />
+
+    <!-- 仅针对上游不支持 HTTPS 的校内教务与智能电表系统放行明文 HTTP -->
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">jwgl.snouedu.cn</domain>
+        <domain includeSubdomains="false">zndb.snouedu.cn</domain>
+    </domain-config>
+</network-security-config>
