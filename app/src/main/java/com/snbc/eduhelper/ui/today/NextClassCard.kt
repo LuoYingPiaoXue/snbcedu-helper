@@ -44,6 +44,7 @@ fun NextClassCard(
     countdown: String,
     termStatus: TermStatus,
     semesterStartDate: String,
+    isCourseInProgress: Boolean = false,
     onPreviewWeek1Click: () -> Unit = {},
     onViewHistoryScheduleClick: () -> Unit = {},
     modifier: Modifier = Modifier
@@ -125,8 +126,14 @@ fun NextClassCard(
                                         .background(MiuixTheme.colorScheme.primary)
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
+                                val labelText = when {
+                                    isCourseInProgress && termStatus is TermStatus.InFinalWeek -> "正在上课 · 🏁 终章周"
+                                    isCourseInProgress -> "正在上课"
+                                    termStatus is TermStatus.InFinalWeek -> "下一节课 · 🏁 终章周"
+                                    else -> "下一节课"
+                                }
                                 Text(
-                                    text = if (termStatus is TermStatus.InFinalWeek) "下一节课 · 🏁 终章周" else "下一节课",
+                                    text = labelText,
                                     fontSize = 13.sp,
                                     fontWeight = FontWeight.Medium,
                                     color = MiuixTheme.colorScheme.primary

@@ -41,6 +41,7 @@ data class TodayUiState(
     val nextCourse: CourseItem? = null,
     val nextCourseTimeSection: TimeSection? = null,
     val nextCourseCountdown: String = "即将上课",
+    val isCourseInProgress: Boolean = false,
     val timelineItems: List<TimelineItem> = emptyList(),
     val todayCourses: List<CourseItem> = emptyList(),
     val upcomingEvents: List<ScheduleEvent> = emptyList(),
@@ -206,6 +207,11 @@ class TodayViewModel : ViewModel() {
             CourseTimeUtils.findNextOrCurrentCourse(todayCourses, timeSections, now)
         }
         val nextSection = if (nextCourse != null) timeSections.firstOrNull { it.section == nextCourse.startSection } else null
+        val isCourseInProgress = if (nextCourse != null) {
+            CourseTimeUtils.isCourseInProgress(nextCourse, timeSections, now)
+        } else {
+            false
+        }
 
         val items = mutableListOf<TimelineItem>()
         todayCourses.forEach { course ->
@@ -255,6 +261,7 @@ class TodayViewModel : ViewModel() {
                 nextCourse = nextCourse,
                 nextCourseTimeSection = nextSection,
                 nextCourseCountdown = countdownText,
+                isCourseInProgress = isCourseInProgress,
                 timelineItems = sortedTimeline,
                 todayCourses = todayCourses,
                 upcomingEvents = upcomingEventsList,

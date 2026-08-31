@@ -68,6 +68,7 @@ fun TodayScreen(
                     countdown = state.nextCourseCountdown,
                     termStatus = state.termStatus,
                     semesterStartDate = state.semesterStartDate,
+                    isCourseInProgress = state.isCourseInProgress,
                     onPreviewWeek1Click = onPreviewWeek1Click,
                     onViewHistoryScheduleClick = onViewHistoryScheduleClick
                 )
