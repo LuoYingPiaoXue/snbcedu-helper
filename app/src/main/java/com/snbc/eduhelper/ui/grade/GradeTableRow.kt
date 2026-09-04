@@ -1,13 +1,16 @@
 package com.snbc.eduhelper.ui.grade
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -15,6 +18,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.snbc.eduhelper.data.model.CourseGradeItem
+import com.snbc.eduhelper.ui.theme.AppThemeState
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -24,7 +28,14 @@ fun GradeTableRow(
     modifier: Modifier = Modifier
 ) {
     val isFailed = item.isFailed
+    val isDark = AppThemeState.isDarkTheme()
     val scoreColor = if (isFailed) Color(0xFFE53935) else MiuixTheme.colorScheme.onSurface
+    // 未及格整行暗红高亮，保持 LiquidGlass 半透明质感；深色主题加深以保证可读性
+    val rowBackground = if (isFailed) {
+        if (isDark) Color(0xFF8B0000).copy(alpha = 0.32f) else Color(0xFF8B0000).copy(alpha = 0.14f)
+    } else {
+        Color.Transparent
+    }
     val creditStr = if (item.credit % 1.0 == 0.0) {
         item.credit.toInt().toString()
     } else {
@@ -34,6 +45,8 @@ fun GradeTableRow(
     Column(
         modifier = modifier
             .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .background(rowBackground)
             .padding(horizontal = 4.dp, vertical = 11.dp)
     ) {
         Row(
