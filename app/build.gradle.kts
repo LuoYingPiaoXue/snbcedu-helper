@@ -26,8 +26,8 @@ android {
         // Miuix glass renders through RuntimeShader, which needs Android 13.
         minSdk = 33
         targetSdk = 36
-        versionCode = 102
-        versionName = "1.0.0"
+        versionCode = 103
+        versionName = "2.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
