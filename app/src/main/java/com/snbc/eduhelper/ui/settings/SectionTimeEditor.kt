@@ -1,12 +1,6 @@
 package com.snbc.eduhelper.ui.settings
 
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,9 +9,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -25,17 +16,23 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import com.snbc.eduhelper.ui.common.SheetLead
 import com.snbc.eduhelper.model.TimeSection
-import top.yukonga.miuix.kmp.basic.Button
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
+import com.snbc.eduhelper.ui.common.AppTokens
+import com.snbc.eduhelper.ui.theme.AppThemeState
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
+/**
+ * Sets when one period of the day starts and when it ends.
+ *
+ * @param onSave Called with the start and end as `HH:mm` once they are valid.
+ * @param onCancel Returns to the list of periods without saving.
+ */
 @Composable
 fun SectionTimeEditor(
     section: TimeSection,
@@ -48,12 +45,14 @@ fun SectionTimeEditor(
     var endH by remember(section) { mutableIntStateOf(section.endTime.substringBefore(":").toIntOrNull() ?: 9) }
     var endM by remember(section) { mutableIntStateOf(section.endTime.substringAfter(":").toIntOrNull() ?: 20) }
 
-    Column(modifier = modifier.fillMaxWidth()) {
-        Text(
+    val isTimeValid = (endH * 60 + endM) > (startH * 60 + startM)
+
+    Column(
+        modifier = modifier.fillMaxWidth()
+    ) {
+        SheetLead(
             text = "设置第 ${section.section} 节的具体上下课时间：",
-            fontSize = 12.sp,
-            color = MiuixTheme.colorScheme.onSurface.copy(alpha = 0.6f),
-            modifier = Modifier.padding(bottom = 12.dp)
+            modifier = Modifier.padding(top = 4.dp)
         )
 
         TimeAdjustRow(
@@ -74,55 +73,44 @@ fun SectionTimeEditor(
             onMinuteChange = { endM = it.coerceIn(0, 59) }
         )
 
-        val isTimeValid = (endH * 60 + endM) > (startH * 60 + startM)
-
         if (!isTimeValid) {
             Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = "⚠️ 下课时间必须晚于上课时间",
-                fontSize = 12.sp,
+                text = "下课时间必须晚于上课时间",
+                fontSize = MiuixTheme.textStyles.body2.fontSize,
                 fontWeight = FontWeight.Medium,
                 color = MiuixTheme.colorScheme.error,
                 modifier = Modifier.padding(horizontal = 4.dp)
             )
         }
 
-        Spacer(modifier = Modifier.height(18.dp))
+        Spacer(modifier = Modifier.height(20.dp))
 
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Button(
+            TextButton(
+                text = "取消",
                 onClick = onCancel,
-                modifier = Modifier.weight(1f),
-                colors = ButtonDefaults.buttonColors(
-                    color = MiuixTheme.colorScheme.onSurface.copy(alpha = 0.08f),
-                    contentColor = MiuixTheme.colorScheme.onSurface
-                )
-            ) {
-                Text("取消", fontWeight = FontWeight.Medium)
-            }
-
-            Button(
+                modifier = Modifier.weight(1f)
+            )
+            TextButton(
+                text = "保存设置",
                 onClick = {
                     if (isTimeValid) {
-                        val s = "%02d:%02d".format(startH, startM)
-                        val e = "%02d:%02d".format(endH, endM)
-                        onSave(s, e)
+                        onSave("%02d:%02d".format(startH, startM), "%02d:%02d".format(endH, endM))
                     }
                 },
                 enabled = isTimeValid,
                 modifier = Modifier.weight(1.5f),
-                colors = ButtonDefaults.buttonColorsPrimary()
-            ) {
-                Text("保存设置", fontWeight = FontWeight.Bold)
-            }
+                colors = ButtonDefaults.textButtonColorsPrimary()
+            )
         }
-        Spacer(modifier = Modifier.height(6.dp))
     }
 }
 
+/** The time one bound of a period falls at, with a stepper for its hour and for its minute. */
 @Composable
 private fun TimeAdjustRow(
     title: String,
@@ -131,11 +119,16 @@ private fun TimeAdjustRow(
     onHourChange: (Int) -> Unit,
     onMinuteChange: (Int) -> Unit
 ) {
+    val isDark = AppThemeState.isDarkTheme()
+    val colors = MiuixTheme.colorScheme
+
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(10.dp))
-            .background(MiuixTheme.colorScheme.onSurface.copy(alpha = 0.04f))
+            .background(
+                color = colors.onSurface.copy(alpha = if (isDark) 0.08f else 0.05f),
+                shape = AppTokens.ControlShape
+            )
             .padding(12.dp)
     ) {
         Row(
@@ -145,9 +138,9 @@ private fun TimeAdjustRow(
         ) {
             Text(
                 text = title,
-                fontSize = 13.sp,
+                fontSize = MiuixTheme.textStyles.body2.fontSize,
                 fontWeight = FontWeight.Medium,
-                color = MiuixTheme.colorScheme.onSurface
+                color = colors.onSurface
             )
 
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -158,13 +151,14 @@ private fun TimeAdjustRow(
                 )
 
                 Text(
-                    text = " : ",
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MiuixTheme.colorScheme.primary,
+                    text = ":",
+                    fontSize = MiuixTheme.textStyles.body1.fontSize,
+                    fontWeight = FontWeight.Medium,
+                    color = colors.primary,
                     modifier = Modifier.padding(horizontal = 4.dp)
                 )
 
+                // Minutes step by five, as a timetable's do.
                 ValueStepper(
                     value = "%02d".format(minute),
                     onMinus = { onMinuteChange(if (minute >= 5) minute - 5 else 0) },
@@ -175,6 +169,7 @@ private fun TimeAdjustRow(
     }
 }
 
+/** A number with a button on either side of it that steps it. */
 @Composable
 private fun ValueStepper(
     value: String,
@@ -185,38 +180,14 @@ private fun ValueStepper(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        MiniRoundBtn(text = "-", onClick = onMinus)
+        MiniStepButton(text = "−", onClick = onMinus)
         Text(
             text = value,
-            fontSize = 14.sp,
-            fontWeight = FontWeight.Bold,
+            fontSize = MiuixTheme.textStyles.body1.fontSize,
+            fontWeight = FontWeight.Medium,
             color = MiuixTheme.colorScheme.onSurface,
             modifier = Modifier.padding(horizontal = 2.dp)
         )
-        MiniRoundBtn(text = "+", onClick = onPlus)
-    }
-}
-
-@Composable
-private fun MiniRoundBtn(text: String, onClick: () -> Unit) {
-    val interaction = remember { MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
-    val scale by animateFloatAsState(targetValue = if (pressed) 0.88f else 1.0f, label = "btn")
-
-    Box(
-        modifier = Modifier
-            .size(26.dp)
-            .graphicsLayer { scaleX = scale; scaleY = scale }
-            .clip(CircleShape)
-            .background(MiuixTheme.colorScheme.primary.copy(alpha = 0.12f))
-            .clickable(interactionSource = interaction, indication = null) { onClick() },
-        contentAlignment = Alignment.Center
-    ) {
-        Text(
-            text = text,
-            fontSize = 14.sp,
-            fontWeight = FontWeight.Bold,
-            color = MiuixTheme.colorScheme.primary
-        )
+        MiniStepButton(text = "+", onClick = onPlus)
     }
 }

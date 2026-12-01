@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -27,11 +26,15 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import com.snbc.eduhelper.ui.common.AppPage
+import com.snbc.eduhelper.ui.common.AppTokens
 import com.snbc.eduhelper.ui.common.ImageCropper
-import com.snbc.eduhelper.ui.common.SubScreenTopBar
+import com.snbc.eduhelper.ui.common.isScrolledBack
+import com.snbc.eduhelper.ui.common.pageScroll
 import com.snbc.eduhelper.ui.settings.SettingsViewModel
 import com.snbc.eduhelper.utils.WallpaperManager
 import kotlinx.coroutines.launch
+import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 
 @Composable
 fun WallpaperSettingScreen(
@@ -43,6 +46,8 @@ fun WallpaperSettingScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val config = LocalConfiguration.current
+    val scrollBehavior = MiuixScrollBehavior()
+    val scrollState = rememberScrollState()
     val screenAspectRatio = remember(config) {
         config.screenWidthDp.toFloat() / config.screenHeightDp.coerceAtLeast(1).toFloat()
     }
@@ -73,66 +78,67 @@ fun WallpaperSettingScreen(
 
     BackHandler(onBack = onBack)
 
-    Box(modifier = modifier.fillMaxSize()) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .statusBarsPadding()
-                .verticalScroll(rememberScrollState())
-                .padding(bottom = 120.dp)
-        ) {
-            // 1. Top Bar Navigation
-            SubScreenTopBar(
-                title = "课表背景壁纸",
-                subtitle = "个性化壁纸、遮罩深度与毛玻璃效果",
-                onBack = onBack,
-                modifier = Modifier.padding(horizontal = 16.dp)
-            )
+    AppPage(
+        title = "课表背景壁纸",
+        subtitle = "个性化壁纸、遮罩深度与毛玻璃效果",
+        onBack = onBack,
+        scrollBehavior = scrollBehavior,
+        isContentScrolled = isScrolledBack(scrollState),
+        modifier = modifier
+    ) { innerPadding ->
+        Box(modifier = Modifier.fillMaxSize()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(scrollState)
+                    .pageScroll(scrollBehavior)
+                    .padding(top = innerPadding.calculateTopPadding(), bottom = 32.dp)
+            ) {
+                // Real-Time Live Preview Viewport
+                WallpaperPreviewCard(
+                    hasCustomBackground = state.hasCustomBackground,
+                    backgroundDimAlpha = state.backgroundDimAlpha,
+                    backgroundBlurRadius = state.backgroundBlurRadius,
+                    backgroundTimestamp = state.backgroundTimestamp,
+                    modifier = Modifier
+                        .padding(horizontal = AppTokens.PageMargin)
+                        .padding(top = 8.dp)
+                )
 
-            Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(8.dp))
 
-            // 2. Real-Time ~40% Live Preview Viewport
-            WallpaperPreviewCard(
-                hasCustomBackground = state.hasCustomBackground,
-                backgroundDimAlpha = state.backgroundDimAlpha,
-                backgroundBlurRadius = state.backgroundBlurRadius,
-                backgroundTimestamp = state.backgroundTimestamp,
-                modifier = Modifier.padding(horizontal = 16.dp)
-            )
+                // Sliders, Controls & Management Sections
+                WallpaperControlSections(
+                    hasCustomBackground = state.hasCustomBackground,
+                    isSavingBackground = state.isSavingBackground,
+                    backgroundDimAlpha = state.backgroundDimAlpha,
+                    backgroundBlurRadius = state.backgroundBlurRadius,
+                    onPickWallpaper = {
+                        photoPickerLauncher.launch(
+                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                        )
+                    },
+                    onClearWallpaper = viewModel::clearCustomBackground,
+                    onDimAlphaChange = viewModel::setBackgroundDimAlpha,
+                    onBlurRadiusChange = viewModel::setBackgroundBlurRadius,
+                    onApplyPreset = viewModel::applyWallpaperPreset
+                )
+            }
 
-            Spacer(modifier = Modifier.height(16.dp))
-
-            // 3. Sliders, Controls & Management Sections
-            WallpaperControlSections(
-                hasCustomBackground = state.hasCustomBackground,
-                isSavingBackground = state.isSavingBackground,
-                backgroundDimAlpha = state.backgroundDimAlpha,
-                backgroundBlurRadius = state.backgroundBlurRadius,
-                onPickWallpaper = {
-                    photoPickerLauncher.launch(
-                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                    )
-                },
-                onClearWallpaper = viewModel::clearCustomBackground,
-                onDimAlphaChange = viewModel::setBackgroundDimAlpha,
-                onBlurRadiusChange = viewModel::setBackgroundBlurRadius,
-                onApplyPreset = viewModel::applyWallpaperPreset
-            )
-        }
-
-        // Image Cropper Dialog
-        if (pendingCropBitmap != null) {
-            ImageCropper(
-                imageBitmap = pendingCropBitmap,
-                aspectRatio = screenAspectRatio,
-                onCropConfirmed = { bytes ->
-                    viewModel.saveCroppedWallpaper(context, bytes)
-                    pendingCropBitmap = null
-                },
-                onDismiss = {
-                    pendingCropBitmap = null
-                }
-            )
+            // Image Cropper Dialog
+            if (pendingCropBitmap != null) {
+                ImageCropper(
+                    imageBitmap = pendingCropBitmap,
+                    aspectRatio = screenAspectRatio,
+                    onCropConfirmed = { bytes ->
+                        viewModel.saveCroppedWallpaper(context, bytes)
+                        pendingCropBitmap = null
+                    },
+                    onDismiss = {
+                        pendingCropBitmap = null
+                    }
+                )
+            }
         }
     }
 }

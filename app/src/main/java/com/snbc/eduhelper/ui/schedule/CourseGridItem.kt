@@ -7,13 +7,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -25,20 +24,30 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import com.snbc.eduhelper.model.CourseItem
+import com.snbc.eduhelper.ui.theme.AppThemeState
 import com.snbc.eduhelper.ui.theme.CoursePalette
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
+/**
+ * A class in the timetable grid. Tap it for its details; hold it and drag to move it.
+ *
+ * @param isSelectedWeekActive Whether the class runs in the week on show.
+ * @param hasConflict Whether another class shares its slot; [conflictCount] says how many.
+ * @param dragState Tracks a class being moved, when the grid accepts moves.
+ */
 @Composable
 fun CourseGridItem(
     course: CourseItem,
@@ -51,13 +60,14 @@ fun CourseGridItem(
     onReschedule: (RescheduleRequest) -> Unit = {}
 ) {
     val haptic = LocalHapticFeedback.current
+    val isDark = AppThemeState.isDarkTheme()
     val style = CoursePalette.getCourseStyle(
         index = course.colorIndex,
         isDimmed = !isSelectedWeekActive
     )
 
     val isDraggingThis = dragState?.isDragging == true && dragState.draggingCourse?.id == course.id
-    val cardShape = RoundedCornerShape(10.dp)
+    val cardShape = RoundedCornerShape(8.dp)
     var isPressed by remember { mutableStateOf(false) }
 
     val scale by animateFloatAsState(
@@ -72,6 +82,8 @@ fun CourseGridItem(
         ),
         label = "CourseItemScale"
     )
+
+    val isAdjusted = course.isCustomModified && isSelectedWeekActive && !hasConflict
 
     Box(
         modifier = modifier
@@ -129,78 +141,87 @@ fun CourseGridItem(
                     }
                 )
             }
-            .padding(horizontal = 4.dp, vertical = 3.5.dp)
+            .padding(horizontal = 3.dp, vertical = 3.dp)
     ) {
-        Column(modifier = Modifier.fillMaxSize()) {
-            // Course Name
+        Column(
+            modifier = Modifier.fillMaxSize(),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            // Course Name. How many lines it may take follows from what is left above the room.
             Text(
                 text = course.name,
+                modifier = Modifier.fillMaxWidth(),
                 fontSize = 11.sp,
                 lineHeight = 13.sp,
-                fontWeight = if (isSelectedWeekActive) FontWeight.Bold else FontWeight.Normal,
-                color = style.text,
-                maxLines = if (course.sectionCount >= 3) 4 else 2,
-                overflow = TextOverflow.Ellipsis
-            )
-
-            Spacer(modifier = Modifier.height(2.dp))
-
-            // Classroom
-            Text(
-                text = "@${course.room}",
-                fontSize = 9.sp,
-                lineHeight = 11.sp,
                 fontWeight = if (isSelectedWeekActive) FontWeight.Medium else FontWeight.Normal,
-                color = if (isSelectedWeekActive) style.text.copy(alpha = 0.90f) else style.text.copy(alpha = 0.75f),
-                maxLines = 2,
+                color = style.text,
+                textAlign = TextAlign.Center,
+                maxLines = when {
+                    course.sectionCount >= 3 -> 6
+                    course.sectionCount == 2 -> 3
+                    else -> 2
+                },
                 overflow = TextOverflow.Ellipsis
             )
 
-            if (course.sectionCount >= 3) {
-                Spacer(modifier = Modifier.height(2.dp))
+            // The room, and on a long class the teacher, sit at the bottom of the block whatever
+            // the name takes up above them.
+            Spacer(modifier = Modifier.weight(1f))
+
+            if (course.sectionCount >= 3 && course.teacher.isNotBlank()) {
                 Text(
                     text = course.teacher,
+                    modifier = Modifier.fillMaxWidth(),
                     fontSize = 9.sp,
-                    color = if (isSelectedWeekActive) style.text.copy(alpha = 0.75f) else style.text.copy(alpha = 0.6f),
+                    color = style.text.copy(alpha = if (isSelectedWeekActive) 0.72f else 0.58f),
+                    textAlign = TextAlign.Center,
                     maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Spacer(modifier = Modifier.height(1.dp))
+            }
+
+            // A single-period block has room for two lines of it; a taller one can spare more.
+            if (course.room.isNotBlank()) {
+                Text(
+                    text = course.room,
+                    modifier = Modifier.fillMaxWidth(),
+                    fontSize = 9.sp,
+                    lineHeight = 11.sp,
+                    color = style.text.copy(alpha = if (isSelectedWeekActive) 0.85f else 0.70f),
+                    textAlign = TextAlign.Center,
+                    maxLines = if (course.sectionCount == 1) 2 else 4,
                     overflow = TextOverflow.Ellipsis
                 )
             }
         }
 
-        // Badges
+        // Marks, in the top end corner where they keep clear of the room at the bottom.
         if (hasConflict || !isSelectedWeekActive || course.isCustomModified) {
             Row(
                 modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .clip(RoundedCornerShape(4.dp))
+                    .align(Alignment.TopEnd)
+                    .clip(RoundedCornerShape(topEnd = 8.dp, bottomStart = 8.dp))
                     .background(
-                        if (course.isCustomModified && isSelectedWeekActive && !hasConflict) {
+                        if (isAdjusted) {
                             MiuixTheme.colorScheme.primary.copy(alpha = 0.20f)
-                        } else if (!isSelectedWeekActive) {
-                            style.badge.copy(alpha = 0.15f)
                         } else {
-                            style.badge.copy(alpha = 0.25f)
+                            Color.White.copy(alpha = if (isDark) 0.16f else 0.60f)
                         }
                     )
                     .padding(horizontal = 3.5.dp, vertical = 1.dp),
-                verticalAlignment = Alignment.CenterVertically
+                    verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
                     text = when {
                         !isSelectedWeekActive -> "非本周"
                         hasConflict && conflictCount > 1 -> "重叠($conflictCount)"
                         hasConflict -> "重叠"
-                        course.isCustomModified -> "已微调"
-                        else -> ""
+                        else -> "已微调"
                     },
                     fontSize = 8.sp,
-                    fontWeight = if (isSelectedWeekActive) FontWeight.Bold else FontWeight.Medium,
-                    color = if (course.isCustomModified && isSelectedWeekActive && !hasConflict) {
-                        MiuixTheme.colorScheme.primary
-                    } else {
-                        style.badge
-                    }
+                    fontWeight = if (isSelectedWeekActive) FontWeight.Medium else FontWeight.Normal,
+                    color = if (isAdjusted) MiuixTheme.colorScheme.primary else style.badge
                 )
             }
         }

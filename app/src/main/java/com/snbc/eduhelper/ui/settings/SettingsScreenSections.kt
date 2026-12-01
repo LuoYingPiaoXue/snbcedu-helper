@@ -2,6 +2,7 @@ package com.snbc.eduhelper.ui.settings
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import com.snbc.eduhelper.BuildConfig
 
 @Composable
 fun AppearanceSettingsGroup(
@@ -140,7 +141,7 @@ fun AboutSettingsGroup(
     SettingsGroup(title = "关于软件", modifier = modifier) {
         SettingsItem(
             title = "关于此应用",
-            subtitle = "商小院助手 v1.0",
+            subtitle = "商小院助手 v${BuildConfig.VERSION_NAME}",
             value = "查看",
             onClick = onNavigateToAbout
         )

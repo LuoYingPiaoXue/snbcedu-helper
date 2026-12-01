@@ -1,40 +1,44 @@
 package com.snbc.eduhelper.ui.schedule
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.snbc.eduhelper.model.CourseItem
 import com.snbc.eduhelper.model.TimeSection
-import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import java.time.LocalDate
 
-internal val SECTION_HEIGHT: Dp = 62.dp
-private val TIME_LABEL_WIDTH: Dp = 32.dp
+private val WEEKDAYS = listOf("一", "二", "三", "四", "五", "六", "日")
+private val MONTHS = listOf(
+    "JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"
+)
 
+/**
+ * One week of the timetable.
+ *
+ * Under a row of days sits the grid: a column of periods down the left, then a column for each
+ * weekday with the classes that fall on it laid over dashed cell lines.
+ *
+ * The periods share out the height the days leave them, so on a tall enough screen the whole day
+ * shows at once. Where it does not fit, the days stay put while the grid scrolls under them.
+ *
+ * @param selectedWeek Which week of the term is on show.
+ * @param semesterStartDate First Monday of the term, which places each day of the week.
+ * @param showNonCurrentWeekCourses Whether to also draw the classes that do not run this week.
+ * @param onReschedule Receives a request when a class is dragged to another slot.
+ */
 @Composable
 fun ScheduleGridView(
     selectedWeek: Int,
@@ -47,8 +51,8 @@ fun ScheduleGridView(
     onReschedule: (RescheduleRequest) -> Unit = {}
 ) {
     val today = remember { LocalDate.now() }
-    val density = LocalDensity.current
     val dragState = rememberScheduleDragState()
+    val colors = MiuixTheme.colorScheme
 
     val parsedStartDate = remember(semesterStartDate) {
         try {
@@ -73,131 +77,78 @@ fun ScheduleGridView(
         }
     }
 
-    val daysOfWeek = listOf("周一", "周二", "周三", "周四", "周五", "周六", "周日")
-
     Column(modifier = modifier.fillMaxSize()) {
-        // Week Header - fully transparent matching the time column style
+        // Days of the week, over the month the week starts in.
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(Color.Transparent)
-                .padding(vertical = 6.dp),
+                .padding(top = 8.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Month Cell
             Column(
-                modifier = Modifier.width(TIME_LABEL_WIDTH),
-                horizontalAlignment = Alignment.CenterHorizontally
+                modifier = Modifier
+                    .width(TIME_LABEL_WIDTH)
+                    .padding(start = 10.dp)
             ) {
-                Text(
-                    text = "${selectedWeekMonday.monthValue}月",
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MiuixTheme.colorScheme.onSurface
+                BareText(
+                    text = "${selectedWeekMonday.monthValue}",
+                    color = colors.onSurface,
+                    fontSize = MiuixTheme.textStyles.title3.fontSize,
+                    fontWeight = FontWeight.Medium
+                )
+                BareText(
+                    text = MONTHS[selectedWeekMonday.monthValue - 1],
+                    color = secondaryTextColor(),
+                    fontSize = MiuixTheme.textStyles.footnote2.fontSize,
+                    fontWeight = FontWeight.Medium,
+                    letterSpacing = 0.5.sp
                 )
             }
 
-            // 7 Days
-            daysOfWeek.forEachIndexed { index, day ->
+            WEEKDAYS.forEachIndexed { index, day ->
                 val date = weekDates[index]
                 val isToday = date == today
                 Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(horizontal = 1.dp)
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(if (isToday) MiuixTheme.colorScheme.primary.copy(alpha = 0.12f) else Color.Transparent)
-                        .padding(vertical = 2.dp),
+                    modifier = Modifier.weight(1f),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Text(
+                    BareText(
                         text = day,
-                        fontSize = 11.sp,
-                        fontWeight = if (isToday) FontWeight.Bold else FontWeight.Medium,
-                        color = if (isToday) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onSurface
+                        color = if (isToday) colors.primary else colors.onSurface,
+                        fontSize = MiuixTheme.textStyles.body1.fontSize,
+                        fontWeight = if (isToday) FontWeight.Medium else FontWeight.Normal
                     )
-                    Text(
-                        text = "${date.dayOfMonth}日",
-                        fontSize = 9.sp,
-                        fontWeight = if (isToday) FontWeight.Bold else FontWeight.Normal,
-                        color = if (isToday) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onSurface.copy(alpha = 0.65f)
+                    BareText(
+                        text = "${date.dayOfMonth}",
+                        color = if (isToday) colors.primary else secondaryTextColor(),
+                        fontSize = MiuixTheme.textStyles.footnote1.fontSize,
+                        fontWeight = if (isToday) FontWeight.Medium else FontWeight.Normal
                     )
                 }
             }
         }
 
-        // Grid Scrollable Body
-        Row(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(bottom = 96.dp)
-        ) {
-            // Left Time Column (1..12 sections)
-            Column(modifier = Modifier.width(TIME_LABEL_WIDTH)) {
-                timeSections.forEach { section ->
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(SECTION_HEIGHT),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(
-                                text = "${section.section}",
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = MiuixTheme.colorScheme.onSurface
-                            )
-                            Text(
-                                text = section.startTime,
-                                fontSize = 8.sp,
-                                color = MiuixTheme.colorScheme.onSurface.copy(alpha = 0.70f),
-                                textAlign = TextAlign.Center
-                            )
-                            Text(
-                                text = section.endTime,
-                                fontSize = 8.sp,
-                                color = MiuixTheme.colorScheme.onSurface.copy(alpha = 0.70f),
-                                textAlign = TextAlign.Center
-                            )
-                        }
-                    }
-                }
-            }
+        HorizontalDivider()
 
-            // 7 Days Course Columns
-            val coursesByDay = remember(courses) {
-                courses.groupBy { it.dayOfWeek }
-            }
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth().weight(1f)) {
+            val sectionCount = timeSections.size.coerceAtLeast(1)
+            // Each period takes an even share of the day, less the room the dock needs, and no
+            // less than a height the classes still fit in.
+            val sectionHeight = ((maxHeight - dockClearance()) / sectionCount)
+                .coerceAtLeast(MinSectionHeight)
 
-            Row(
-                modifier = Modifier
-                    .weight(1f)
-                    .onGloballyPositioned { layoutCoordinates ->
-                        dragState.colWidthPx = layoutCoordinates.size.width / 7f
-                        dragState.secHeightPx = with(density) { SECTION_HEIGHT.toPx() }
-                        dragState.totalSections = timeSections.size
-                    }
-            ) {
-                (1..7).forEach { dayIndex ->
-                    val dayCourses = coursesByDay[dayIndex] ?: emptyList()
-                    val dayDate = weekDates.getOrNull(dayIndex - 1)
-                    DayCourseColumn(
-                        dayIndex = dayIndex,
-                        dayDate = dayDate,
-                        today = today,
-                        selectedWeek = selectedWeek,
-                        courses = dayCourses,
-                        showNonCurrentWeekCourses = showNonCurrentWeekCourses,
-                        totalSections = timeSections.size,
-                        onCourseClick = onCourseClick,
-                        modifier = Modifier.weight(1f),
-                        dragState = dragState,
-                        onReschedule = onReschedule
-                    )
-                }
-            }
+            ScheduleGridBody(
+                sectionHeight = sectionHeight,
+                selectedWeek = selectedWeek,
+                courses = courses,
+                timeSections = timeSections,
+                weekDates = weekDates,
+                today = today,
+                showNonCurrentWeekCourses = showNonCurrentWeekCourses,
+                onCourseClick = onCourseClick,
+                onReschedule = onReschedule,
+                dragState = dragState
+            )
         }
     }
 }

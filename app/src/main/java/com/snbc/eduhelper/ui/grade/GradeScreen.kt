@@ -1,27 +1,36 @@
 package com.snbc.eduhelper.ui.grade
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.snbc.eduhelper.ui.common.LiquidGlassIconButton
-import com.snbc.eduhelper.ui.common.SubScreenTopBar
+import com.snbc.eduhelper.ui.common.AppPage
+import com.snbc.eduhelper.ui.common.AppTokens
+import com.snbc.eduhelper.ui.common.LiquidGlassCard
+import com.snbc.eduhelper.ui.common.StatusView
+import com.snbc.eduhelper.ui.common.isScrolledBack
+import com.snbc.eduhelper.ui.common.pageScroll
 import com.snbc.eduhelper.ui.settings.LoginBottomSheet
+import top.yukonga.miuix.kmp.basic.HorizontalDivider
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
+import top.yukonga.miuix.kmp.glass.GlassIconButton
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.extended.Lock
+import top.yukonga.miuix.kmp.icon.extended.Notes
+import top.yukonga.miuix.kmp.icon.extended.Refresh
+import top.yukonga.miuix.kmp.icon.extended.Report
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -31,108 +40,140 @@ fun GradeScreen(
     viewModel: GradeViewModel = viewModel()
 ) {
     val state by viewModel.uiState.collectAsState()
+    val scrollBehavior = MiuixScrollBehavior()
+    val listState = rememberLazyListState()
 
     BackHandler(onBack = onBack)
 
-    Box(modifier = modifier.fillMaxSize()) {
+    AppPage(
+        title = "成绩查询",
+        onBack = onBack,
+        scrollBehavior = scrollBehavior,
+        isContentScrolled = isScrolledBack(listState),
+        modifier = modifier,
+        actions = {
+            GlassIconButton(onClick = { viewModel.refresh() }) {
+                Icon(
+                    imageVector = MiuixIcons.Refresh,
+                    contentDescription = "刷新",
+                    modifier = Modifier.size(24.dp),
+                    tint = MiuixTheme.colorScheme.onSurface
+                )
+            }
+        }
+    ) { innerPadding ->
         LazyColumn(
+            state = listState,
             modifier = Modifier
                 .fillMaxSize()
-                .statusBarsPadding()
-                .padding(horizontal = 16.dp)
+                .pageScroll(scrollBehavior),
+            overscrollEffect = null,
+            contentPadding = PaddingValues(
+                top = innerPadding.calculateTopPadding(),
+                bottom = 32.dp
+            )
         ) {
-            item {
-                // 顶部导航与操作栏（全透明、沉浸式、圆形 Liquid Glass 按钮）
-                SubScreenTopBar(
-                    title = "学期考试成绩",
-                    subtitle = "教务系统直连成绩与学分明细",
-                    onBack = onBack,
-                    actions = {
-                        LiquidGlassIconButton(
-                            imageVector = Icons.Default.Refresh,
-                            contentDescription = "刷新",
-                            onClick = { viewModel.refresh() }
-                        )
-                    }
-                )
-
-                Spacer(modifier = Modifier.height(14.dp))
-
-                // 1. 顶部学生与学期信息卡片 (精简 Liquid Glass 风格)
+            item(key = "student") {
+                // 顶部学生与学期信息卡片
                 GradeStudentCard(
                     studentName = state.studentName,
                     studentId = state.studentId,
                     selectedSemesterName = state.selectedSemesterName,
-                    onSemesterClick = { viewModel.showSemesterBottomSheet() }
+                    onSemesterClick = { viewModel.showSemesterBottomSheet() },
+                    modifier = Modifier.padding(top = 4.dp)
                 )
+            }
 
-                Spacer(modifier = Modifier.height(16.dp))
-
-                // 2. 成绩单标题栏与类型筛选胶囊
+            item(key = "report_header") {
+                // 成绩单标题栏与类型筛选胶囊
                 GradeReportHeaderSection(
                     gradeTypeName = state.gradeTypeName,
                     onGradeTypeClick = { viewModel.toggleGradeTypeMenu(true) }
                 )
-
-                Spacer(modifier = Modifier.height(6.dp))
-
-                // 3. 五列成绩表格表头
-                GradeTableHeaderRow()
-
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(1.dp)
-                        .background(MiuixTheme.colorScheme.onSurface.copy(alpha = 0.08f))
-                )
             }
 
-            // 4. 动态内容列表分发
+            // 动态内容列表分发
             when {
                 state.isNotLoggedIn -> {
-                    item {
-                        GradeNotLoggedInView(onOpenLogin = { viewModel.showLoginDialog() })
-                    }
-                }
-                state.isLoading -> {
-                    item {
-                        GradeLoadingView(isConnecting = state.isConnecting)
-                    }
-                }
-                state.errorMessage != null -> {
-                    item {
-                        GradeErrorView(
-                            errorMessage = state.errorMessage ?: "加载失败",
-                            onRetry = { viewModel.refresh() }
+                    item(key = "not_logged_in") {
+                        StatusView(
+                            title = "请先登录教务账号",
+                            icon = MiuixIcons.Lock,
+                            message = "需要教务账号与密码以同步您的学期与历年考试成绩",
+                            actionLabel = "立即登录教务系统",
+                            onAction = { viewModel.showLoginDialog() }
                         )
                     }
                 }
-                state.courses.isEmpty() -> {
-                    item {
-                        GradeEmptyView(onRefresh = { viewModel.refresh() })
+
+                state.isLoading -> {
+                    item(key = "loading") {
+                        StatusView(
+                            title = if (state.isConnecting) "正在连接教务系统…" else "正在加载成绩数据…",
+                            message = "通过强智移动端高速通道获取中"
+                        )
                     }
                 }
-                else -> {
-                    itemsIndexed(
-                        items = state.courses,
-                        key = { index, item -> "${item.id}_${item.courseNo}_$index" }
-                    ) { index, item ->
-                        GradeTableRow(item = item)
 
-                        if (index < state.courses.size - 1) {
-                            Box(
+                state.errorMessage != null -> {
+                    item(key = "error") {
+                        StatusView(
+                            title = "成绩加载失败",
+                            icon = MiuixIcons.Report,
+                            tint = MiuixTheme.colorScheme.error,
+                            message = state.errorMessage,
+                            actionLabel = "重新获取",
+                            onAction = { viewModel.refresh() }
+                        )
+                    }
+                }
+
+                state.courses.isEmpty() -> {
+                    item(key = "empty") {
+                        StatusView(
+                            title = "暂无该学期成绩数据",
+                            icon = MiuixIcons.Notes,
+                            message = "可能是该学期成绩尚未录入，或请尝试切换其他学期",
+                            actionLabel = "刷新重试",
+                            onAction = { viewModel.refresh() }
+                        )
+                    }
+                }
+
+                else -> {
+                    // The table sits on one card: its rows are small text, which a wallpaper
+                    // would otherwise show through.
+                    item(key = "table") {
+                        LiquidGlassCard(
+                            shape = AppTokens.TileShape,
+                            elevation = 0.dp,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = AppTokens.PageMargin)
+                                .padding(top = 4.dp, bottom = 8.dp)
+                        ) {
+                            Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(0.5.dp)
-                                    .background(MiuixTheme.colorScheme.onSurface.copy(alpha = 0.05f))
-                            )
+                                    .padding(vertical = 4.dp)
+                            ) {
+                                GradeTableHeaderRow()
+                                HorizontalDivider(modifier = Modifier.padding(horizontal = 12.dp))
+
+                                state.courses.forEachIndexed { index, item ->
+                                    GradeTableRow(item = item)
+
+                                    if (index < state.courses.size - 1) {
+                                        HorizontalDivider(
+                                            modifier = Modifier.padding(horizontal = 12.dp),
+                                            color = MiuixTheme.colorScheme.onSurface.copy(alpha = 0.06f)
+                                        )
+                                    }
+                                }
+                            }
                         }
                     }
                 }
-            }
-
-            item {
-                Spacer(modifier = Modifier.height(80.dp))
             }
         }
 

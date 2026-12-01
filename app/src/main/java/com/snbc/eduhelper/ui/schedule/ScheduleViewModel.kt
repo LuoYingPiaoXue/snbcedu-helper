@@ -22,6 +22,7 @@ data class ScheduleUiState(
     val totalWeeks: Int = 20,
     val termStatus: TermStatus = TermStatus.InTerm(1),
     val semesterStartDate: String = "2026-09-01",
+    val semesterName: String = "",
     val courses: List<CourseItem> = emptyList(),
     val timeSections: List<TimeSection> = emptyList(),
     val showNonCurrentWeekCourses: Boolean = false,
@@ -32,6 +33,7 @@ data class ScheduleUiState(
     val selectedCourseForDetail: CourseItem? = null,
     val conflictingCoursesForDetail: List<CourseItem> = emptyList(),
     val isBottomSheetVisible: Boolean = false,
+    val isWeekPickerVisible: Boolean = false,
     val pendingReschedule: RescheduleRequest? = null
 )
 
@@ -84,14 +86,17 @@ class ScheduleViewModel : ViewModel() {
                 repository.totalWeeksFlow,
                 repository.currentWeekFlow,
                 repository.timeSectionsFlow,
-                repository.termStatusFlow
-            ) { startDate, totalWeeks, currentWeek, timeSections, termStatus ->
+                repository.termStatusFlow,
+                repository.semesterNameFlow
+            ) { args: Array<Any?> ->
+                @Suppress("UNCHECKED_CAST")
                 ScheduleSemesterInfo(
-                    startDate = startDate,
-                    totalWeeks = totalWeeks,
-                    currentWeek = currentWeek,
-                    timeSections = timeSections,
-                    termStatus = termStatus
+                    startDate = args[0] as String,
+                    totalWeeks = args[1] as Int,
+                    currentWeek = args[2] as Int,
+                    timeSections = args[3] as List<TimeSection>,
+                    termStatus = args[4] as TermStatus,
+                    semesterName = args[5] as String
                 )
             }
 
@@ -99,7 +104,9 @@ class ScheduleViewModel : ViewModel() {
                 _uiState.update { current ->
                     val defaultTargetWeek = if (sem.termStatus is TermStatus.BeforeTerm) 1 else sem.currentWeek.coerceIn(1, sem.totalWeeks)
                     val isStartDateChanged = current.semesterStartDate != sem.startDate && sem.startDate.isNotBlank()
-                    val newSelectedWeek = if ((current.courses.isEmpty() && cd.courses.isNotEmpty()) || isStartDateChanged) {
+                    // 当前周发生翻越 (跨周) 时自动跳回新的本周, 避免停留在旧周视图
+                    val isWeekRollover = current.currentWeek != sem.currentWeek
+                    val newSelectedWeek = if ((current.courses.isEmpty() && cd.courses.isNotEmpty()) || isStartDateChanged || isWeekRollover) {
                         defaultTargetWeek
                     } else {
                         current.selectedWeek.coerceIn(1, sem.totalWeeks)
@@ -116,6 +123,7 @@ class ScheduleViewModel : ViewModel() {
                         currentWeek = sem.currentWeek,
                         termStatus = sem.termStatus,
                         timeSections = sem.timeSections,
+                        semesterName = sem.semesterName,
                         selectedWeek = newSelectedWeek
                     )
                 }
@@ -146,6 +154,20 @@ class ScheduleViewModel : ViewModel() {
 
     fun resetToWeek(week: Int = 1) {
         selectWeek(week)
+    }
+
+    fun showWeekPicker() {
+        _uiState.update { it.copy(isWeekPickerVisible = true) }
+    }
+
+    fun hideWeekPicker() {
+        _uiState.update { it.copy(isWeekPickerVisible = false) }
+    }
+
+    /** Goes straight to [week] from the week picker, and closes the picker. */
+    fun jumpToWeek(week: Int) {
+        selectWeek(week)
+        hideWeekPicker()
     }
 
     fun showCourseDetail(course: CourseItem) {
@@ -212,5 +234,6 @@ private data class ScheduleSemesterInfo(
     val totalWeeks: Int,
     val currentWeek: Int,
     val timeSections: List<TimeSection>,
-    val termStatus: TermStatus
+    val termStatus: TermStatus,
+    val semesterName: String
 )

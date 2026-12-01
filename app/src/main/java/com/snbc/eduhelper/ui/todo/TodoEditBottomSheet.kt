@@ -1,20 +1,15 @@
 package com.snbc.eduhelper.ui.todo
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -24,18 +19,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.snbc.eduhelper.model.TodoItem
 import com.snbc.eduhelper.ui.common.AppDatePickerDialog
+import com.snbc.eduhelper.ui.common.AppTextField
 import com.snbc.eduhelper.ui.common.AppTimePickerDialog
+import com.snbc.eduhelper.ui.common.SheetFormGroup
+import com.snbc.eduhelper.ui.common.SheetFormLabel
+import com.snbc.eduhelper.ui.common.SheetPickerRow
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextField
+import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.window.WindowBottomSheet
 import java.time.LocalDate
@@ -87,82 +82,57 @@ fun TodoEditBottomSheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .navigationBarsPadding()
-                .padding(horizontal = 16.dp, vertical = 8.dp)
                 .verticalScroll(rememberScrollState())
+                .padding(bottom = 24.dp)
         ) {
-            TextField(
+            AppTextField(
                 value = title,
                 onValueChange = { title = it.filterNot { ch -> ch == '\n' || ch == '\r' } },
                 label = "事项内容 (如：交高数作业)",
                 useLabelAsPlaceholder = true,
                 singleLine = true,
-                maxLines = 1,
                 modifier = Modifier.fillMaxWidth()
             )
-            Spacer(modifier = Modifier.height(14.dp))
 
-            // Due Date & Specific Time Selection Card
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(14.dp)) {
-                    Text(
-                        text = "截止时间",
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = MiuixTheme.colorScheme.primary,
-                        modifier = Modifier.padding(bottom = 8.dp)
+            Spacer(modifier = Modifier.height(20.dp))
+
+            SheetFormLabel(text = "截止时间")
+            SheetFormGroup {
+                SheetPickerRow(
+                    label = "截止日期",
+                    value = selectedDueDate?.let(::formatDisplayDate) ?: "点击设置",
+                    isSet = selectedDueDate != null,
+                    onClick = { showDueDatePicker = true }
+                )
+                if (selectedDueDate != null) {
+                    SheetPickerRow(
+                        label = "具体时间 (可选)",
+                        value = selectedDueTime?.let(::formatDisplayTime) ?: "点击设置",
+                        isSet = selectedDueTime != null,
+                        onClick = { showDueTimePicker = true }
                     )
-
-                    // Date trigger
-                    TodoTriggerCapsule(
-                        label = "📅 截止日期",
-                        value = selectedDueDate?.let { formatDisplayDate(it) } ?: "点击设置截止日期",
-                        isSet = selectedDueDate != null,
-                        onClick = { showDueDatePicker = true }
-                    )
-
-                    if (selectedDueDate != null) {
-                        Spacer(modifier = Modifier.height(8.dp))
-                        // Specific Time trigger
-                        TodoTriggerCapsule(
-                            label = "🕒 具体时间 (可选)",
-                            value = selectedDueTime?.let { formatDisplayTime(it) } ?: "点击设置具体时间",
-                            isSet = selectedDueTime != null,
-                            onClick = { showDueTimePicker = true }
-                        )
-
-                        Spacer(modifier = Modifier.height(6.dp))
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.End
-                        ) {
-                            if (selectedDueTime != null) {
-                                Text(
-                                    text = "清除时间",
-                                    fontSize = 11.sp,
-                                    color = MiuixTheme.colorScheme.onSurface.copy(alpha = 0.5f),
-                                    modifier = Modifier
-                                        .clickable { selectedDueTime = null }
-                                        .padding(4.dp)
-                                )
-                                Spacer(modifier = Modifier.width(8.dp))
-                            }
-                            Text(
-                                text = "清除截止设置",
-                                fontSize = 11.sp,
-                                color = MiuixTheme.colorScheme.onSurface.copy(alpha = 0.5f),
-                                modifier = Modifier
-                                    .clickable {
-                                        selectedDueDate = null
-                                        selectedDueTime = null
-                                    }
-                                    .padding(4.dp)
-                            )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 4.dp, vertical = 4.dp),
+                        horizontalArrangement = Arrangement.End,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        if (selectedDueTime != null) {
+                            ClearButton(text = "清除时间", onClick = { selectedDueTime = null })
                         }
+                        ClearButton(
+                            text = "清除截止设置",
+                            onClick = {
+                                selectedDueDate = null
+                                selectedDueTime = null
+                            }
+                        )
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(20.dp))
+            Spacer(modifier = Modifier.height(24.dp))
 
             Button(
                 onClick = {
@@ -175,13 +145,12 @@ fun TodoEditBottomSheet(
                 modifier = Modifier.fillMaxWidth(),
                 colors = ButtonDefaults.buttonColorsPrimary()
             ) {
-                Text(text = if (todo != null) "保存修改" else "添加待办", fontWeight = FontWeight.Bold)
+                Text(text = if (todo != null) "保存修改" else "添加待办")
             }
-            Spacer(modifier = Modifier.height(8.dp))
         }
     }
 
-    // Material 3 Date & Time Dialogs
+    // Top-Level Material 3 Dialogs
     AppDatePickerDialog(
         isVisible = showDueDatePicker,
         initialDate = selectedDueDate ?: LocalDate.now(),
@@ -198,32 +167,22 @@ fun TodoEditBottomSheet(
     )
 }
 
+/** Compact text button that takes a setting back out of the form. */
 @Composable
-private fun TodoTriggerCapsule(
-    label: String,
-    value: String,
-    isSet: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
+private fun ClearButton(
+    text: String,
+    onClick: () -> Unit
 ) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(8.dp))
-            .background(MiuixTheme.colorScheme.onSurface.copy(alpha = 0.05f))
-            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 10.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(text = label, fontSize = 12.sp, color = MiuixTheme.colorScheme.onSurface.copy(alpha = 0.7f))
-        Text(
-            text = value,
-            fontSize = 13.sp,
-            fontWeight = FontWeight.Bold,
-            color = if (isSet) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onSurface.copy(alpha = 0.45f)
-        )
-    }
+    TextButton(
+        text = text,
+        onClick = onClick,
+        cornerRadius = 12.dp,
+        minWidth = 0.dp,
+        minHeight = 0.dp,
+        colors = ButtonDefaults.textButtonColors(),
+        insideMargin = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+        textStyle = MiuixTheme.textStyles.body2
+    )
 }
 
 private fun formatDisplayDate(date: LocalDate): String {

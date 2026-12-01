@@ -2,22 +2,17 @@ package com.snbc.eduhelper.ui.about
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -29,15 +24,19 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.snbc.eduhelper.BuildConfig
+import com.snbc.eduhelper.ui.common.AppPage
+import com.snbc.eduhelper.ui.common.AppTokens
 import com.snbc.eduhelper.ui.common.LiquidGlassCard
-import com.snbc.eduhelper.ui.common.SubScreenTopBar
+import com.snbc.eduhelper.ui.common.LiquidGlassCapsule
+import com.snbc.eduhelper.ui.common.isScrolledBack
+import com.snbc.eduhelper.ui.common.pageScroll
 import com.snbc.eduhelper.ui.settings.SettingsDivider
 import com.snbc.eduhelper.ui.settings.SettingsGroup
 import com.snbc.eduhelper.ui.settings.SettingsItem
 import com.snbc.eduhelper.ui.theme.AppThemeState
+import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -48,38 +47,35 @@ fun AboutScreen(
     modifier: Modifier = Modifier
 ) {
     val uriHandler = LocalUriHandler.current
-    val isDark = AppThemeState.isDarkTheme()
+    val scrollBehavior = MiuixScrollBehavior()
+    val listState = rememberLazyListState()
 
     BackHandler(onBack = onBack)
 
-    Box(modifier = modifier.fillMaxSize()) {
+    AppPage(
+        title = "关于软件",
+        onBack = onBack,
+        scrollBehavior = scrollBehavior,
+        isContentScrolled = isScrolledBack(listState),
+        modifier = modifier
+    ) { innerPadding ->
         LazyColumn(
+            state = listState,
             modifier = Modifier
                 .fillMaxSize()
-                .statusBarsPadding(),
-            contentPadding = PaddingValues(bottom = 96.dp)
+                .pageScroll(scrollBehavior),
+            overscrollEffect = null,
+            contentPadding = PaddingValues(
+                top = innerPadding.calculateTopPadding(),
+                bottom = 32.dp
+            )
         ) {
-            item {
-                SubScreenTopBar(
-                    title = "关于软件",
-                    subtitle = "SNBC Edu Helper",
-                    onBack = onBack,
-                    modifier = Modifier.padding(horizontal = 16.dp)
-                )
-                Spacer(modifier = Modifier.height(18.dp))
-            }
-
-            // App Brand Hero Section
-            item {
-                AboutAppHero(
-                    isDark = isDark,
-                    modifier = Modifier.padding(horizontal = 16.dp)
-                )
-                Spacer(modifier = Modifier.height(22.dp))
+            item(key = "hero") {
+                AboutAppHero(modifier = Modifier.padding(top = 8.dp))
             }
 
             // Open Source & Licensing Card Group
-            item {
+            item(key = "open_source") {
                 SettingsGroup(title = "开源与社区") {
                     SettingsItem(
                         title = "开发者首页",
@@ -120,12 +116,13 @@ fun AboutScreen(
     }
 }
 
+/** The app's icon, name and version, at the top of the page. */
 @Composable
 private fun AboutAppHero(
-    isDark: Boolean,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val isDark = AppThemeState.isDarkTheme()
     val appIcon = remember(context) {
         try {
             context.packageManager.getApplicationIcon(context.packageName)
@@ -135,82 +132,58 @@ private fun AboutAppHero(
     }
 
     LiquidGlassCard(
-        shape = RoundedCornerShape(24.dp),
-        modifier = modifier.fillMaxWidth()
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = AppTokens.PageMargin)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = 24.dp, horizontal = 16.dp),
+                .padding(vertical = 28.dp, horizontal = AppTokens.CardPadding),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // App Icon with smooth rounded border & elevation
             Box(
                 modifier = Modifier
-                    .size(80.dp)
+                    .size(76.dp)
                     .shadow(
                         elevation = 8.dp,
-                        shape = RoundedCornerShape(20.dp),
+                        shape = AppTokens.CardShape,
                         spotColor = Color.Black.copy(alpha = if (isDark) 0.40f else 0.15f),
                         ambientColor = Color.Black.copy(alpha = if (isDark) 0.20f else 0.08f)
                     )
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(Color.White)
-                    .border(
-                        width = 1.dp,
-                        color = Color.White.copy(alpha = if (isDark) 0.20f else 0.60f),
-                        shape = RoundedCornerShape(20.dp)
-                    ),
+                    .clip(AppTokens.CardShape)
+                    .background(Color.White),
                 contentAlignment = Alignment.Center
             ) {
                 AsyncImage(
                     model = appIcon,
                     contentDescription = "应用图标",
-                    modifier = Modifier.size(72.dp)
+                    modifier = Modifier.size(68.dp)
                 )
             }
 
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(16.dp))
 
-            // App Name
             Text(
                 text = "商小院助手",
-                fontSize = 22.sp,
-                fontWeight = FontWeight.Bold,
-                color = MiuixTheme.colorScheme.onSurface,
-                letterSpacing = (-0.2).sp
+                fontSize = MiuixTheme.textStyles.title2.fontSize,
+                fontWeight = FontWeight.Medium,
+                color = MiuixTheme.colorScheme.onSurface
             )
 
             Spacer(modifier = Modifier.height(2.dp))
 
-            // English / Tagline
             Text(
                 text = "SNBC Edu Helper for Android",
-                fontSize = 13.sp,
-                color = MiuixTheme.colorScheme.onSurface.copy(alpha = 0.60f)
+                fontSize = MiuixTheme.textStyles.body2.fontSize,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary
             )
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(14.dp))
 
-            // Version Badge
-            Box(
-                modifier = Modifier
-                    .clip(CircleShape)
-                    .background(MiuixTheme.colorScheme.primary.copy(alpha = if (isDark) 0.18f else 0.10f))
-                    .border(
-                        width = 0.8.dp,
-                        color = MiuixTheme.colorScheme.primary.copy(alpha = if (isDark) 0.35f else 0.20f),
-                        shape = CircleShape
-                    )
-                    .padding(horizontal = 12.dp, vertical = 4.dp)
-            ) {
-                Text(
-                    text = "v${BuildConfig.VERSION_NAME} (Build ${BuildConfig.VERSION_CODE}) · Release",
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = if (isDark) Color(0xFF70B4FF) else MiuixTheme.colorScheme.primary
-                )
-            }
+            LiquidGlassCapsule(
+                text = "v${BuildConfig.VERSION_NAME} (Build ${BuildConfig.VERSION_CODE}) · ${if (BuildConfig.DEBUG) "Debug" else "Release"}"
+            )
         }
     }
 }

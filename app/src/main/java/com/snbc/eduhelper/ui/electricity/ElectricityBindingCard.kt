@@ -1,6 +1,5 @@
 package com.snbc.eduhelper.ui.electricity
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,29 +9,37 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.snbc.eduhelper.ui.common.liquidGlass
+import com.snbc.eduhelper.ui.common.AppIcons
+import com.snbc.eduhelper.ui.common.AppTextField
+import com.snbc.eduhelper.ui.common.AppTokens
+import com.snbc.eduhelper.ui.common.LiquidGlassCard
+import com.snbc.eduhelper.ui.common.SheetFormLabel
+import com.snbc.eduhelper.ui.common.liquidGlassControl
 import com.snbc.eduhelper.ui.theme.AppThemeState
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
+import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
+private val ElectricityGreen = Color(0xFF10B981)
+
+/**
+ * Form that binds a dorm room to the app, so its meter can be looked up.
+ *
+ * @param inputError Why [inputRoomText] was refused; `null` when it has not been.
+ * @param isLoading Whether a lookup is running, which disables the button.
+ * @param onBindClick Binds the room and looks up its meter.
+ */
 @Composable
 fun ElectricityBindingCard(
     inputRoomText: String,
@@ -43,37 +50,18 @@ fun ElectricityBindingCard(
     modifier: Modifier = Modifier
 ) {
     val isDark = AppThemeState.isDarkTheme()
-    val shape = RoundedCornerShape(22.dp)
+    val colors = MiuixTheme.colorScheme
 
-    val iconGradient = Brush.linearGradient(
-        colors = listOf(
-            Color(0xFF38EF7D),
-            Color(0xFF11998E)
-        )
-    )
-
-    Box(
+    LiquidGlassCard(
         modifier = modifier
             .fillMaxWidth()
-            .shadow(
-                elevation = 8.dp,
-                shape = shape,
-                spotColor = Color(0xFF11998E).copy(alpha = if (isDark) 0.35f else 0.15f),
-                ambientColor = Color(0xFF38EF7D).copy(alpha = if (isDark) 0.20f else 0.08f)
-            )
-            .liquidGlass(
-                shape = shape,
-                tint = MiuixTheme.colorScheme.surface,
-                tintAlpha = if (isDark) 0.55f else 0.50f,
-                blurRadius = 16.dp,
-                borderWidth = 1.dp,
-                borderColor = Color.White.copy(alpha = if (isDark) 0.18f else 0.40f),
-                hasLensRefraction = true
-            )
-            .clip(shape)
-            .padding(22.dp)
+            .padding(horizontal = AppTokens.PageMargin)
     ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(AppTokens.CardPadding)
+        ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(14.dp)
@@ -81,46 +69,47 @@ fun ElectricityBindingCard(
                 Box(
                     modifier = Modifier
                         .size(48.dp)
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(iconGradient),
+                        .liquidGlassControl(
+                            shape = AppTokens.ControlShape,
+                            tint = ElectricityGreen.copy(alpha = if (isDark) 0.30f else 0.14f)
+                        ),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(text = "⚡", fontSize = 24.sp)
+                    Icon(
+                        imageVector = AppIcons.Bolt,
+                        contentDescription = null,
+                        modifier = Modifier.size(26.dp),
+                        tint = if (isDark) lerp(ElectricityGreen, Color.White, 0.35f) else ElectricityGreen
+                    )
                 }
 
                 Column {
                     Text(
                         text = "绑定宿舍电表",
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = MiuixTheme.colorScheme.onSurface
+                        fontSize = MiuixTheme.textStyles.title4.fontSize,
+                        fontWeight = FontWeight.Medium,
+                        color = colors.onSurface
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
                         text = "绑定后可一键随时查询余额与通断电状态",
-                        fontSize = 12.sp,
-                        color = MiuixTheme.colorScheme.onSurface.copy(alpha = 0.60f)
+                        fontSize = MiuixTheme.textStyles.body2.fontSize,
+                        color = colors.onSurfaceVariantSummary
                     )
                 }
             }
 
             Spacer(modifier = Modifier.height(20.dp))
 
-            Text(
-                text = "房间名称",
-                fontSize = 13.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = MiuixTheme.colorScheme.primary,
-                modifier = Modifier.padding(bottom = 6.dp)
-            )
+            SheetFormLabel(text = "房间名称", modifier = Modifier.padding(horizontal = 4.dp))
 
-            TextField(
+            AppTextField(
                 value = inputRoomText,
                 onValueChange = onInputChange,
                 label = "例如：3-302、1-106",
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(onDone = { onBindClick() }),
+                onImeAction = onBindClick,
                 modifier = Modifier.fillMaxWidth()
             )
 
@@ -128,19 +117,21 @@ fun ElectricityBindingCard(
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
                     text = inputError,
-                    fontSize = 12.sp,
-                    color = Color(0xFFE53935),
-                    fontWeight = FontWeight.Medium
+                    fontSize = MiuixTheme.textStyles.body2.fontSize,
+                    fontWeight = FontWeight.Medium,
+                    color = colors.error,
+                    modifier = Modifier.padding(horizontal = 4.dp)
                 )
             }
 
             Spacer(modifier = Modifier.height(8.dp))
 
             Text(
-                text = "💡 提示：以宿舍电控录入名称为准（如 3 栋 302 室请输入 3-302）",
-                fontSize = 11.sp,
-                color = MiuixTheme.colorScheme.onSurface.copy(alpha = 0.50f),
-                lineHeight = 16.sp
+                text = "提示：以宿舍电控录入名称为准（如 3 栋 302 室请输入 3-302）",
+                fontSize = MiuixTheme.textStyles.footnote1.fontSize,
+                lineHeight = AppTokens.BodyLineHeight,
+                color = colors.onSurfaceVariantSummary,
+                modifier = Modifier.padding(horizontal = 4.dp)
             )
 
             Spacer(modifier = Modifier.height(20.dp))
@@ -148,17 +139,10 @@ fun ElectricityBindingCard(
             Button(
                 onClick = onBindClick,
                 enabled = !isLoading,
-                colors = ButtonDefaults.buttonColors(
-                    color = Color(0xFF10B981)
-                ),
+                colors = ButtonDefaults.buttonColorsPrimary(),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text(
-                    text = if (isLoading) "正在查询中…" else "立即绑定并查询",
-                    color = Color.White,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.Bold
-                )
+                Text(text = if (isLoading) "正在查询中…" else "立即绑定并查询")
             }
         }
     }

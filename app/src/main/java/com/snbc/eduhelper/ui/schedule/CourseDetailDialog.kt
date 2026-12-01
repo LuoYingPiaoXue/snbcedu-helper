@@ -24,18 +24,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.snbc.eduhelper.model.CourseItem
 import com.snbc.eduhelper.model.TimeSection
+import com.snbc.eduhelper.ui.common.AppTokens
+import com.snbc.eduhelper.ui.common.SheetFormGroup
+import com.snbc.eduhelper.ui.theme.CourseColorStyle
 import com.snbc.eduhelper.ui.theme.CoursePalette
-import top.yukonga.miuix.kmp.basic.Button
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.window.WindowDialog
 
@@ -66,7 +66,7 @@ fun CourseDetailDialog(
             val startSectionTime = timeSections.firstOrNull { it.section == displayCourse.startSection }?.startTime ?: ""
             val endSectionTime = timeSections.firstOrNull { it.section == displayCourse.endSection }?.endTime ?: ""
             val timeRange = if (startSectionTime.isNotEmpty() && endSectionTime.isNotEmpty()) {
-                "$startSectionTime - $endSectionTime"
+                "($startSectionTime-$endSectionTime)"
             } else {
                 ""
             }
@@ -74,25 +74,17 @@ fun CourseDetailDialog(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 8.dp)
+                    .padding(bottom = 4.dp)
             ) {
                 // If there are multiple conflicting courses in this slot, show conflict header and switcher pills
                 if (conflictingCourses.size > 1) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(MiuixTheme.colorScheme.primary.copy(alpha = 0.08f))
-                            .padding(horizontal = 10.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "⚠️ 此节次包含 ${conflictingCourses.size} 门重叠课程，点击可切换查看：",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MiuixTheme.colorScheme.primary
-                        )
-                    }
+                    Text(
+                        text = "此节次包含 ${conflictingCourses.size} 门重叠课程，点击可切换查看",
+                        fontSize = MiuixTheme.textStyles.footnote1.fontSize,
+                        fontWeight = FontWeight.Medium,
+                        color = MiuixTheme.colorScheme.primary,
+                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp)
+                    )
 
                     Spacer(modifier = Modifier.height(8.dp))
 
@@ -101,143 +93,152 @@ fun CourseDetailDialog(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         items(conflictingCourses) { item ->
-                            val isSelected = item.id == displayCourse.id
-                            val itemStyle = CoursePalette.getCourseStyle(item.colorIndex)
-                            Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .background(if (isSelected) itemStyle.background else MiuixTheme.colorScheme.onSurface.copy(alpha = 0.06f))
-                                    .border(
-                                        width = if (isSelected) 1.5.dp else 0.5.dp,
-                                        color = if (isSelected) itemStyle.border else Color.Transparent,
-                                        shape = RoundedCornerShape(8.dp)
-                                    )
-                                    .clickable { onSelectCourse(item) }
-                                    .padding(horizontal = 10.dp, vertical = 6.dp)
-                            ) {
-                                Text(
-                                    text = item.name,
-                                    fontSize = 12.sp,
-                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                                    color = if (isSelected) itemStyle.text else MiuixTheme.colorScheme.onSurface.copy(alpha = 0.7f),
-                                    maxLines = 1
-                                )
-                            }
+                            ConflictCourseChip(
+                                name = item.name,
+                                isSelected = item.id == displayCourse.id,
+                                style = CoursePalette.getCourseStyle(item.colorIndex),
+                                onClick = { onSelectCourse(item) }
+                            )
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(10.dp))
+                    Spacer(modifier = Modifier.height(14.dp))
                 }
-                // Course Header Card
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(style.background)
-                        .padding(horizontal = 14.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(10.dp)
-                            .clip(CircleShape)
-                            .background(style.badge)
-                    )
-                    Spacer(modifier = Modifier.width(10.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = displayCourse.name,
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = style.text
-                        )
-                        Spacer(modifier = Modifier.height(2.dp))
-                        Text(
-                            text = "@${displayCourse.room} · ${displayCourse.teacher}",
-                            fontSize = 12.sp,
-                            color = style.text.copy(alpha = 0.75f)
-                        )
-                    }
-                }
+
+                CourseBanner(course = displayCourse, style = style)
 
                 Spacer(modifier = Modifier.height(14.dp))
 
-                // Detail Attributes Card
-                Card(modifier = Modifier.fillMaxWidth()) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(14.dp)
-                    ) {
-                        DetailItemRow(label = "教室", value = displayCourse.room, icon = "📍")
-                        Spacer(modifier = Modifier.height(8.dp))
-                        DetailItemRow(label = "授课教师", value = displayCourse.teacher, icon = "👨‍🏫")
-                        Spacer(modifier = Modifier.height(8.dp))
-                        DetailItemRow(label = "周次安排", value = displayCourse.weekRangeDescription, icon = "🗓️")
-                        Spacer(modifier = Modifier.height(8.dp))
-                        DetailItemRow(
-                            label = "上课节次",
-                            value = "${displayCourse.sectionRangeDescription} ${if (timeRange.isNotEmpty()) "($timeRange)" else ""}",
-                            icon = "⏰"
-                        )
-
-                        if (!displayCourse.note.isNullOrBlank()) {
-                            Spacer(modifier = Modifier.height(8.dp))
-                            DetailItemRow(label = "课程备注", value = displayCourse.note, icon = "📝")
-                        }
+                // Detail Attributes
+                SheetFormGroup {
+                    DetailRow(label = "教室", value = displayCourse.room)
+                    DetailRow(label = "授课教师", value = displayCourse.teacher)
+                    DetailRow(label = "周次安排", value = displayCourse.weekRangeDescription)
+                    DetailRow(
+                        label = "上课节次",
+                        value = "${displayCourse.sectionRangeDescription} $timeRange".trim()
+                    )
+                    if (!displayCourse.note.isNullOrBlank()) {
+                        DetailRow(label = "课程备注", value = displayCourse.note)
                     }
                 }
 
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(12.dp))
 
                 Text(
                     text = "提示：长按课表格子可进入调课模式调整上课时间。",
-                    fontSize = 11.sp,
-                    color = MiuixTheme.colorScheme.onSurface.copy(alpha = 0.5f),
-                    lineHeight = 15.sp,
+                    fontSize = MiuixTheme.textStyles.footnote1.fontSize,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantActions,
                     modifier = Modifier.padding(horizontal = 4.dp)
                 )
 
                 Spacer(modifier = Modifier.height(20.dp))
 
-                // Action Button
-                Button(
+                TextButton(
+                    text = "我知道了",
                     onClick = onDismiss,
                     modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.buttonColorsPrimary()
-                ) {
-                    Text("我知道了", fontWeight = FontWeight.Bold)
-                }
-
-                Spacer(modifier = Modifier.height(6.dp))
+                    colors = ButtonDefaults.textButtonColorsPrimary()
+                )
             }
         }
     }
 }
 
+/**
+ * The class a dialog is about: its block colour, name, room and teacher.
+ */
 @Composable
-private fun DetailItemRow(
-    label: String,
-    value: String,
-    icon: String,
+internal fun CourseBanner(
+    course: CourseItem,
+    style: CourseColorStyle,
     modifier: Modifier = Modifier
 ) {
     Row(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .background(style.background, AppTokens.TileShape)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(text = icon, fontSize = 15.sp)
-        Spacer(modifier = Modifier.width(8.dp))
+        Box(
+            modifier = Modifier
+                .size(10.dp)
+                .background(style.accent, CircleShape)
+        )
+        Spacer(modifier = Modifier.width(10.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = course.name,
+                fontSize = MiuixTheme.textStyles.title4.fontSize,
+                fontWeight = FontWeight.Medium,
+                color = style.text
+            )
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+                text = "@${course.room} · ${course.teacher}",
+                fontSize = MiuixTheme.textStyles.body2.fontSize,
+                color = style.text.copy(alpha = 0.80f)
+            )
+        }
+    }
+}
+
+/** One of the classes that share a slot; tap it to read that one instead. */
+@Composable
+private fun ConflictCourseChip(
+    name: String,
+    isSelected: Boolean,
+    style: CourseColorStyle,
+    onClick: () -> Unit
+) {
+    val shape = RoundedCornerShape(10.dp)
+    val colors = MiuixTheme.colorScheme
+    Box(
+        modifier = Modifier
+            .background(if (isSelected) style.background else colors.secondaryVariant, shape)
+            .border(
+                width = if (isSelected) 1.5.dp else 0.5.dp,
+                color = if (isSelected) style.border else colors.outline,
+                shape = shape
+            )
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 8.dp)
+    ) {
+        Text(
+            text = name,
+            fontSize = MiuixTheme.textStyles.footnote1.fontSize,
+            fontWeight = if (isSelected) FontWeight.Medium else FontWeight.Normal,
+            color = if (isSelected) style.text else colors.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+/** A labelled line of the form at the heart of a dialog. */
+@Composable
+internal fun DetailRow(
+    label: String,
+    value: String,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 10.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.Top
+    ) {
         Text(
             text = label,
-            fontSize = 13.sp,
-            color = MiuixTheme.colorScheme.onSurface.copy(alpha = 0.6f),
-            modifier = Modifier.width(68.dp)
+            modifier = Modifier.width(72.dp),
+            fontSize = MiuixTheme.textStyles.body2.fontSize,
+            color = MiuixTheme.colorScheme.onSurfaceVariantSummary
         )
         Text(
             text = value,
-            fontSize = 13.sp,
-            fontWeight = FontWeight.Medium,
+            modifier = Modifier.weight(1f),
+            fontSize = MiuixTheme.textStyles.body2.fontSize,
             color = MiuixTheme.colorScheme.onSurface
         )
     }

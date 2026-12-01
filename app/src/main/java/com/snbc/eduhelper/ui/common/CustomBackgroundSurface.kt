@@ -16,11 +16,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
-import com.kyant.backdrop.backdrops.layerBackdrop
-import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import com.snbc.eduhelper.ui.theme.AppThemeState
 import com.snbc.eduhelper.utils.WallpaperManager
 import kotlinx.coroutines.Dispatchers
+import top.yukonga.miuix.kmp.blur.layerBackdrop
+import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -40,7 +40,10 @@ fun CustomBackgroundSurface(
         if (hasCustomBackground) WallpaperManager.getWallpaperFile(context) else null
     }
 
-    CompositionLocalProvider(LocalLiquidBackdrop provides backdrop) {
+    CompositionLocalProvider(
+        LocalLiquidBackdrop provides backdrop,
+        LocalOnWallpaper provides hasCustomBackground
+    ) {
         Box(modifier = modifier.fillMaxSize()) {
             // Backdrop source layer (Image or base theme background)
             Box(
@@ -93,10 +96,12 @@ fun CustomBackgroundSurface(
                             .background(dimColor)
                     )
                 } else {
+                    // Miuix lays its pages on `surface`, a step off the `surfaceContainer` its
+                    // cards are made of, so a glass card still stands out from the page.
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
-                            .background(MiuixTheme.colorScheme.background)
+                            .background(MiuixTheme.colorScheme.surface)
                     )
                 }
             }

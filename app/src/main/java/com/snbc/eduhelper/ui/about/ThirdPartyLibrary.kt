@@ -14,7 +14,7 @@ object ThirdPartyLicensesData {
         ThirdPartyLibrary(
             name = "Miuix UI",
             artifact = "top.yukonga.miuix.kmp:miuix-ui",
-            version = "0.9.3",
+            version = "0.9.5-rc01",
             license = "Apache-2.0",
             description = "HyperOS / MIUI 风格的 Compose 现代化跨平台 UI 组件库",
             url = "https://github.com/compose-miuix-ui/miuix"
@@ -22,7 +22,7 @@ object ThirdPartyLicensesData {
         ThirdPartyLibrary(
             name = "Miuix Preference",
             artifact = "top.yukonga.miuix.kmp:miuix-preference",
-            version = "0.9.3",
+            version = "0.9.5-rc01",
             license = "Apache-2.0",
             description = "Miuix 设置与偏好项组件套件",
             url = "https://github.com/compose-miuix-ui/miuix"
@@ -30,34 +30,34 @@ object ThirdPartyLicensesData {
         ThirdPartyLibrary(
             name = "Miuix Icons",
             artifact = "top.yukonga.miuix.kmp:miuix-icons",
-            version = "0.9.3",
+            version = "0.9.5-rc01",
             license = "Apache-2.0",
             description = "HyperOS 风格矢量图标资源集合",
             url = "https://github.com/compose-miuix-ui/miuix"
         ),
         ThirdPartyLibrary(
-            name = "AndroidLiquidGlass",
-            artifact = "Kyant0/AndroidLiquidGlass",
-            version = "2.0",
+            name = "Miuix Glass",
+            artifact = "top.yukonga.miuix.kmp:miuix-glass",
+            version = "0.9.5-rc01",
             license = "Apache-2.0",
-            description = "Android 平台拟物毛玻璃拟态质感组件与视效设计范式",
-            url = "https://github.com/Kyant0/AndroidLiquidGlass"
+            description = "HyperOS 风格玻璃表面与组件（玻璃底栏、悬浮按钮、背景采样面板）",
+            url = "https://github.com/compose-miuix-ui/miuix"
         ),
         ThirdPartyLibrary(
-            name = "Backdrop (LiquidGlass)",
-            artifact = "io.github.kyant0:backdrop",
-            version = "2.0.0",
+            name = "Miuix Blur",
+            artifact = "top.yukonga.miuix.kmp:miuix-blur",
+            version = "0.9.5-rc01",
             license = "Apache-2.0",
-            description = "Android 实时图层模糊采样与拟物玻璃渲染底层核心",
-            url = "https://github.com/Kyant0/Backdrop"
+            description = "Compose 背景图层采样与模糊效果底层库",
+            url = "https://github.com/compose-miuix-ui/miuix"
         ),
         ThirdPartyLibrary(
-            name = "Shapes",
-            artifact = "io.github.kyant0:shapes",
-            version = "1.2.0",
+            name = "Miuix Material",
+            artifact = "top.yukonga.miuix.kmp:miuix-material",
+            version = "0.9.5-rc01",
             license = "Apache-2.0",
-            description = "Compose 平滑连续曲率圆角与图形轮廓绘制库",
-            url = "https://github.com/Kyant0/Shapes"
+            description = "玻璃材质定义与渲染原语（材质、描边、阴影预设）",
+            url = "https://github.com/compose-miuix-ui/miuix"
         ),
         ThirdPartyLibrary(
             name = "Coil Compose",

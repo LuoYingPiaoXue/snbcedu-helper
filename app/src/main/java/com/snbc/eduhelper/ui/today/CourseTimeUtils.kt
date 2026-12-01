@@ -91,7 +91,7 @@ object CourseTimeUtils {
                     val start = getCourseStartTime(nextCourse, timeSections)
                     val end = getCourseEndTime(nextCourse, timeSections)
                     when {
-                        !now.isBefore(start) && now.isBefore(end) -> "📍 进行中"
+                        !now.isBefore(start) && now.isBefore(end) -> "进行中"
                         now.isBefore(start) -> {
                             val minutes = ChronoUnit.MINUTES.between(now, start)
                             if (minutes in 1..60) "${minutes}分钟后上课" else "第${nextCourse.startSection}节上课"

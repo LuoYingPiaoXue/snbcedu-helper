@@ -9,16 +9,15 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import com.snbc.eduhelper.ui.common.AppTokens
 import com.snbc.eduhelper.ui.common.LiquidGlassButtonStyle
 import com.snbc.eduhelper.ui.common.LiquidGlassCapsule
-import com.snbc.eduhelper.ui.common.LiquidGlassCard
+import com.snbc.eduhelper.ui.settings.SettingsCard
 import com.snbc.eduhelper.ui.settings.SettingsDivider
 import com.snbc.eduhelper.ui.settings.SettingsGroup
 import com.snbc.eduhelper.ui.settings.SettingsItem
@@ -89,7 +88,7 @@ fun WallpaperControlSections(
             }
         }
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(8.dp))
 
         // 2. Visual Texture Sliders
         SettingsGroup(title = "视觉与质感调节") {
@@ -100,7 +99,7 @@ fun WallpaperControlSections(
                 summary = "调节遮罩透明度（0%~80%），保障文字与课表格子清晰易读",
                 valueText = "${(backgroundDimAlpha * 100).toInt()}%",
                 valueRange = 0f..0.80f,
-                insideMargin = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+                insideMargin = SliderInsideMargin
             )
 
             SettingsDivider()
@@ -112,59 +111,52 @@ fun WallpaperControlSections(
                 summary = "调节壁纸毛玻璃模糊程度（0dp~30dp），增强层次感与内容聚焦",
                 valueText = "${backgroundBlurRadius.toInt()} dp",
                 valueRange = 0f..30f,
-                insideMargin = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+                insideMargin = SliderInsideMargin
             )
         }
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(8.dp))
 
         // 3. Quick Style Presets
         SettingsGroup(title = "一键预设风格") {
-            Column(
+            FlowRow(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 10.dp)
+                    .padding(horizontal = AppTokens.CardPadding, vertical = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                FlowRow(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    WALLPAPER_PRESETS.forEach { preset ->
-                        val isMatched = (backgroundBlurRadius - preset.blurRadius).let { kotlin.math.abs(it) < 1.5f } &&
-                                (backgroundDimAlpha - preset.dimAlpha).let { kotlin.math.abs(it) < 0.04f }
+                WALLPAPER_PRESETS.forEach { preset ->
+                    val isMatched = (backgroundBlurRadius - preset.blurRadius).let { kotlin.math.abs(it) < 1.5f } &&
+                            (backgroundDimAlpha - preset.dimAlpha).let { kotlin.math.abs(it) < 0.04f }
 
-                        LiquidGlassCapsule(
-                            text = preset.name,
-                            trailingText = preset.desc,
-                            isHighlight = isMatched,
-                            tint = if (isMatched) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onSurface.copy(alpha = 0.85f),
-                            onClick = {
-                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                onApplyPreset(preset.dimAlpha, preset.blurRadius)
-                            }
-                        )
-                    }
+                    LiquidGlassCapsule(
+                        text = preset.name,
+                        trailingText = preset.desc,
+                        isHighlight = isMatched,
+                        onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onApplyPreset(preset.dimAlpha, preset.blurRadius)
+                        }
+                    )
                 }
             }
         }
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(8.dp))
 
         // 4. Helpful Tips Card
-        LiquidGlassCard(
-            shape = RoundedCornerShape(16.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp)
-        ) {
+        SettingsCard {
             Text(
-                text = "💡 提示：高模糊度与适度遮罩可显著提升课表文字在复杂壁纸下的辨识度。调整后的视觉参数将即时全局生效于今日、课表及主界面。",
-                fontSize = 12.sp,
-                lineHeight = 18.sp,
-                color = MiuixTheme.colorScheme.onSurface.copy(alpha = 0.65f),
-                modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)
+                text = "提示：高模糊度与适度遮罩可显著提升课表文字在复杂壁纸下的辨识度。调整后的视觉参数将即时全局生效于今日、课表及主界面。",
+                modifier = Modifier.padding(AppTokens.CardPadding),
+                fontSize = MiuixTheme.textStyles.body2.fontSize,
+                lineHeight = AppTokens.BodyLineHeight,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary
             )
         }
     }
 }
+
+/** Margin of a slider row: the title lines up with the other rows, the slider sits below them. */
+private val SliderInsideMargin = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 8.dp)

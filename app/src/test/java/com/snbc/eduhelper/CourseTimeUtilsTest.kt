@@ -142,7 +142,7 @@ class CourseTimeUtilsTest {
             termStatus = termStatus,
             now = LocalTime.of(9, 0)
         )
-        assertEquals("📍 进行中", countdown0900)
+        assertEquals("进行中", countdown0900)
 
         // All classes ended (at 18:25)
         val countdown1825 = CourseTimeUtils.calculateCourseCountdownText(

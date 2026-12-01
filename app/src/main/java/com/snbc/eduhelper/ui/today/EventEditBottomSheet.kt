@@ -1,13 +1,6 @@
 package com.snbc.eduhelper.ui.today
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,7 +8,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -24,28 +16,24 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.snbc.eduhelper.model.EventType
 import com.snbc.eduhelper.model.ScheduleEvent
+import com.snbc.eduhelper.ui.common.AppTextField
 import com.snbc.eduhelper.ui.common.AppDatePickerDialog
 import com.snbc.eduhelper.ui.common.AppTimePickerDialog
+import com.snbc.eduhelper.ui.common.SheetFormGroup
+import com.snbc.eduhelper.ui.common.SheetFormLabel
+import com.snbc.eduhelper.ui.common.SheetPickerRow
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextField
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.window.WindowBottomSheet
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.temporal.ChronoUnit
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun EventEditBottomSheet(
     isVisible: Boolean,
@@ -96,69 +84,63 @@ fun EventEditBottomSheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .navigationBarsPadding()
-                .padding(horizontal = 16.dp, vertical = 8.dp)
                 .verticalScroll(rememberScrollState())
+                .padding(bottom = 24.dp)
         ) {
-            TextField(
+            AppTextField(
                 value = title,
                 onValueChange = { title = it.filterNot { ch -> ch == '\n' || ch == '\r' } },
                 label = "日程名称 (如: ACM集训例会、期中阶段测验)",
                 useLabelAsPlaceholder = true,
                 singleLine = true,
-                maxLines = 1,
                 modifier = Modifier.fillMaxWidth()
             )
-            Spacer(modifier = Modifier.height(10.dp))
-            TextField(
+            Spacer(modifier = Modifier.height(12.dp))
+            AppTextField(
                 value = location,
                 onValueChange = { location = it.filterNot { ch -> ch == '\n' || ch == '\r' } },
                 label = "地点 (如: 信科楼 205 / 教3-101)",
                 useLabelAsPlaceholder = true,
                 singleLine = true,
-                maxLines = 1,
                 modifier = Modifier.fillMaxWidth()
             )
-            Spacer(modifier = Modifier.height(12.dp))
 
-            // Date & Time Selection Card
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(14.dp)) {
-                    Text(text = "日期与起止时间", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = MiuixTheme.colorScheme.primary, modifier = Modifier.padding(bottom = 10.dp))
-                    TimePickerTriggerCapsule(label = "📅 日期", value = formatDisplayDate(selectedDate), onClick = { showDatePicker = true })
-                    Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(20.dp))
 
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        TimePickerTriggerCapsule(label = "🕒 开始时间", value = formatDisplayTime(startTime), onClick = { showStartTimePicker = true }, modifier = Modifier.weight(1f))
-                        TimePickerTriggerCapsule(label = "🏁 结束时间", value = formatDisplayTime(endTime), onClick = { showEndTimePicker = true }, modifier = Modifier.weight(1f))
-                    }
+            SheetFormLabel(text = "日期与起止时间")
+            SheetFormGroup {
+                SheetPickerRow(
+                    label = "日期",
+                    value = formatDisplayDate(selectedDate),
+                    onClick = { showDatePicker = true }
+                )
+                Row(modifier = Modifier.fillMaxWidth()) {
+                    SheetPickerRow(
+                        label = "开始时间",
+                        value = formatDisplayTime(startTime),
+                        onClick = { showStartTimePicker = true },
+                        modifier = Modifier.weight(1f)
+                    )
+                    SheetPickerRow(
+                        label = "结束时间",
+                        value = formatDisplayTime(endTime),
+                        onClick = { showEndTimePicker = true },
+                        modifier = Modifier.weight(1f)
+                    )
                 }
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(20.dp))
 
-            // Event Type selection
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(14.dp)) {
-                    Text(text = "日程类型", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = MiuixTheme.colorScheme.primary, modifier = Modifier.padding(bottom = 8.dp))
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        EventType.entries.forEach { type ->
-                            val isSelected = type == selectedType
-                            Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .background(if (isSelected) type.color.copy(alpha = 0.20f) else MiuixTheme.colorScheme.onSurface.copy(alpha = 0.05f))
-                                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { selectedType = type }
-                                    .padding(horizontal = 12.dp, vertical = 6.dp)
-                            ) {
-                                Text(text = type.displayName, fontSize = 12.sp, fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal, color = if (isSelected) type.color else MiuixTheme.colorScheme.onSurface)
-                            }
-                        }
-                    }
-                }
-            }
+            SheetFormLabel(text = "日程类型")
+            EventTypeChips(
+                selected = selectedType,
+                onSelect = { selectedType = it }
+            )
 
-            Spacer(modifier = Modifier.height(10.dp))
-            TextField(
+            Spacer(modifier = Modifier.height(16.dp))
+
+            AppTextField(
                 value = note,
                 onValueChange = { note = it },
                 label = "备注 (如: 携带笔记本电脑/学生证)",
@@ -166,7 +148,8 @@ fun EventEditBottomSheet(
                 maxLines = 3,
                 modifier = Modifier.fillMaxWidth()
             )
-            Spacer(modifier = Modifier.height(16.dp))
+
+            Spacer(modifier = Modifier.height(24.dp))
 
             Button(
                 onClick = {
@@ -177,9 +160,8 @@ fun EventEditBottomSheet(
                 modifier = Modifier.fillMaxWidth(),
                 colors = ButtonDefaults.buttonColorsPrimary()
             ) {
-                Text(text = if (event != null) "保存修改" else "添加日程", fontWeight = FontWeight.Bold)
+                Text(text = if (event != null) "保存修改" else "添加日程")
             }
-            Spacer(modifier = Modifier.height(12.dp))
         }
     }
 
@@ -223,23 +205,6 @@ fun EventEditBottomSheet(
         },
         onDismiss = { showEndTimePicker = false }
     )
-}
-
-@Composable
-private fun TimePickerTriggerCapsule(label: String, value: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(8.dp))
-            .background(MiuixTheme.colorScheme.onSurface.copy(alpha = 0.05f))
-            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 10.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(text = label, fontSize = 12.sp, color = MiuixTheme.colorScheme.onSurface.copy(alpha = 0.7f))
-        Text(text = value, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = MiuixTheme.colorScheme.primary)
-    }
 }
 
 private fun formatDisplayDate(date: LocalDate): String {

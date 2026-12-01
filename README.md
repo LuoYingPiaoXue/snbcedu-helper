@@ -1,11 +1,11 @@
 # 商小院助手 · SNBC Edu Helper
 
-> 专为陕西工商职业学院（SNBC）打造的校园助手 — Kotlin + Jetpack Compose + Miuix LiquidGlass
+> 专为陕西工商职业学院（SNBC）打造的校园助手 — Kotlin + Jetpack Compose + Miuix Glass
 
 <!-- TODO: 在此处插入应用截图（今日 / 课表页），建议 2-4 张竖屏截图并排展示 -->
 
 一个纯原生 Android 应用，专为陕西工商职业学院开发，将课表、待办、成绩与宿舍电费整合进五个标签页，
-采用 HyperOS 风格的 LiquidGlass 视觉语言：毛玻璃模糊表面、高光反射描边与自适应着色遮罩。
+采用 HyperOS 风格的玻璃视觉语言（Miuix Glass）：背景模糊、边缘高光描边与自适应着色材质。
 
 ## ✨ 功能特性
 
@@ -19,7 +19,7 @@
 
 ## 📦 下载安装
 
-前往 [Releases](../../releases) 页面下载最新 APK，支持 Android 8.0（API 26）及以上。
+前往 [Releases](../../releases) 页面下载最新 APK，支持 Android 13（API 33）及以上。
 
 ## 🔧 自行构建
 
@@ -71,6 +71,5 @@ Release 签名采用约定优于配置的方式：项目根目录存在 `keystor
 
 ## 🙏 致谢
 
-- [Miuix](https://github.com/compose-miuix-ui/miuix) — HyperOS 风格 Compose Multiplatform UI 框架
-- [Kyant0/AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlass) — LiquidGlass 背景模糊与形状渲染
+- [Miuix](https://github.com/compose-miuix-ui/miuix) — HyperOS 风格 Compose Multiplatform UI 框架与玻璃材质
 - [Kotlin / Jetpack Compose](https://developer.android.com/compose) — 语言与 UI 框架

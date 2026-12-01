@@ -9,34 +9,34 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.snbc.eduhelper.data.TermStatus
 import com.snbc.eduhelper.model.CourseItem
 import com.snbc.eduhelper.model.TimeSection
+import com.snbc.eduhelper.ui.common.AppTokens
 import com.snbc.eduhelper.ui.common.LiquidGlassCard
-import com.snbc.eduhelper.ui.common.LiquidGlassCapsule
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.extended.Contacts
+import top.yukonga.miuix.kmp.icon.extended.Location
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
+/**
+ * The card at the top of the page: what is being taught now or comes next, or where the term
+ * stands while no class does.
+ */
 @Composable
 fun NextClassCard(
     course: CourseItem?,
@@ -52,33 +52,31 @@ fun NextClassCard(
     LiquidGlassCard(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 6.dp)
+            .padding(horizontal = AppTokens.PageMargin)
             .animateContentSize(
                 animationSpec = spring(
                     dampingRatio = Spring.DampingRatioLowBouncy,
                     stiffness = Spring.StiffnessMediumLow
                 )
-            ),
-        shape = RoundedCornerShape(20.dp),
-        elevation = 10.dp
+            )
     ) {
-        if (termStatus is TermStatus.BeforeTerm) {
-            VacationCountdownCard(
+        when (termStatus) {
+            is TermStatus.BeforeTerm -> VacationCountdownCard(
                 termStatus = termStatus,
                 semesterStartDate = semesterStartDate,
                 onPreviewWeek1Click = onPreviewWeek1Click
             )
-        } else if (termStatus is TermStatus.AfterTerm) {
-            TermEndFocusCard(
+
+            is TermStatus.AfterTerm -> TermEndFocusCard(
                 daysPassed = termStatus.daysPassed,
                 onViewHistoryScheduleClick = onViewHistoryScheduleClick
             )
-        } else {
-            AnimatedContent(
+
+            else -> AnimatedContent(
                 targetState = course,
                 transitionSpec = {
                     (fadeIn(animationSpec = tween(200)) + scaleIn(initialScale = 0.98f, animationSpec = tween(200)))
-                        .togetherWith(fadeOut(animationSpec = tween(150)))
+                        .togetherWith(fadeOut(tween(150)))
                 },
                 label = "NextClassContentAnimation"
             ) { currentCourse ->
@@ -86,100 +84,107 @@ fun NextClassCard(
                     if (termStatus is TermStatus.InFinalWeek) {
                         FinalWeekFocusCard()
                     } else {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(20.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
-                            Text(
-                                text = "🎉 今日课程已全部结束，好好休息吧！",
-                                fontSize = 16.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MiuixTheme.colorScheme.onSurface
-                            )
-                            Text(
-                                text = "今日任务全部达成，准备迎接明天吧～",
-                                fontSize = 13.sp,
-                                color = MiuixTheme.colorScheme.onSurface.copy(alpha = 0.6f),
-                                modifier = Modifier.padding(top = 4.dp)
-                            )
-                        }
+                        RestFocusCard()
                     }
                 } else {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(18.dp)
-                    ) {
-                        // Header tag & Countdown
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(8.dp)
-                                        .clip(CircleShape)
-                                        .background(MiuixTheme.colorScheme.primary)
-                                )
-                                Spacer(modifier = Modifier.width(6.dp))
-                                val labelText = when {
-                                    isCourseInProgress && termStatus is TermStatus.InFinalWeek -> "正在上课 · 🏁 终章周"
-                                    isCourseInProgress -> "正在上课"
-                                    termStatus is TermStatus.InFinalWeek -> "下一节课 · 🏁 终章周"
-                                    else -> "下一节课"
-                                }
-                                Text(
-                                    text = labelText,
-                                    fontSize = 13.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    color = MiuixTheme.colorScheme.primary
-                                )
-                            }
-
-                            LiquidGlassCapsule(
-                                text = countdown,
-                                isHighlight = true
-                            )
-                        }
-
-                        Spacer(modifier = Modifier.height(10.dp))
-
-                        // Course Name
-                        Text(
-                            text = currentCourse.name,
-                            fontSize = 18.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = MiuixTheme.colorScheme.onSurface
-                        )
-
-                        Spacer(modifier = Modifier.height(8.dp))
-
-                        // Classroom & Teacher info
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            LiquidGlassCapsule(
-                                text = "📍 ${currentCourse.room}",
-                                isHighlight = false,
-                                modifier = Modifier.weight(1f, fill = false).padding(end = 8.dp)
-                            )
-
-                            if (currentCourse.teacher.isNotBlank()) {
-                                LiquidGlassCapsule(
-                                    text = currentCourse.teacher,
-                                    isHighlight = false
-                                )
-                            }
-                        }
-                    }
+                    CourseFocusContent(
+                        course = currentCourse,
+                        timeSection = timeSection,
+                        countdown = countdown,
+                        isCourseInProgress = isCourseInProgress,
+                        isFinalWeek = termStatus is TermStatus.InFinalWeek
+                    )
                 }
             }
         }
+    }
+}
+
+/** The class now in progress or up next. */
+@Composable
+private fun CourseFocusContent(
+    course: CourseItem,
+    timeSection: TimeSection?,
+    countdown: String,
+    isCourseInProgress: Boolean,
+    isFinalWeek: Boolean
+) {
+    val labelText = when {
+        isCourseInProgress && isFinalWeek -> "正在上课 · 终章周"
+        isCourseInProgress -> "正在上课"
+        isFinalWeek -> "下一节课 · 终章周"
+        else -> "下一节课"
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(AppTokens.CardPadding)
+    ) {
+        FocusCardHeader(label = labelText, badge = countdown)
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        Text(
+            text = course.name,
+            fontSize = MiuixTheme.textStyles.title3.fontSize,
+            fontWeight = FontWeight.Medium,
+            color = MiuixTheme.colorScheme.onSurface
+        )
+
+        // When the class starts and ends, once the timetable says.
+        timeSection?.let { section ->
+            if (section.startTime.isNotBlank() && section.endTime.isNotBlank()) {
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = "${section.startTime} - ${section.endTime}",
+                    fontSize = MiuixTheme.textStyles.body2.fontSize,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            MetaLine(
+                icon = MiuixIcons.Location,
+                text = course.room.ifBlank { "未安排教室" },
+                modifier = Modifier.weight(1f, fill = false)
+            )
+            if (course.teacher.isNotBlank()) {
+                Spacer(modifier = Modifier.width(12.dp))
+                MetaLine(icon = MiuixIcons.Contacts, text = course.teacher)
+            }
+        }
+    }
+}
+
+/** Nothing left to attend today. */
+@Composable
+private fun RestFocusCard() {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = AppTokens.CardPadding, vertical = 24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(
+            text = "今日课程已全部结束，好好休息吧",
+            fontSize = MiuixTheme.textStyles.title4.fontSize,
+            fontWeight = FontWeight.Medium,
+            color = MiuixTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            text = "今日任务全部达成，准备迎接明天吧",
+            fontSize = MiuixTheme.textStyles.body2.fontSize,
+            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+            textAlign = TextAlign.Center
+        )
     }
 }

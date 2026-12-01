@@ -4,7 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
@@ -14,22 +13,27 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import com.snbc.eduhelper.model.CourseItem
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import java.time.LocalDate
 
+/**
+ * One weekday of the timetable: a column as tall as its sections, with the classes that fall on
+ * that weekday laid over it.
+ *
+ * The cell lines, and the tint of today's column, are drawn by the grid behind the columns.
+ *
+ * @param sectionHeight How tall each period is.
+ */
 @Composable
 fun DayCourseColumn(
     dayIndex: Int,
-    dayDate: LocalDate?,
-    today: LocalDate,
+    sectionHeight: Dp,
     selectedWeek: Int,
     courses: List<CourseItem>,
     showNonCurrentWeekCourses: Boolean,
@@ -39,8 +43,6 @@ fun DayCourseColumn(
     dragState: ScheduleDragState? = null,
     onReschedule: (RescheduleRequest) -> Unit = {}
 ) {
-    val isToday = dayDate == today
-
     // Memoize collision resolution & course list filtering
     val renderedCourses = remember(courses, selectedWeek, showNonCurrentWeekCourses) {
         val candidateCourses = if (showNonCurrentWeekCourses) {
@@ -82,27 +84,14 @@ fun DayCourseColumn(
 
     Box(
         modifier = modifier
-            .height(SECTION_HEIGHT * totalSections)
-            .background(if (isToday) MiuixTheme.colorScheme.primary.copy(alpha = 0.08f) else Color.Transparent)
+            .height(sectionHeight * totalSections)
             .zIndex(if (isDraggingInThisDay) 99f else 0f)
     ) {
-        // Grid subtle border indicators
-        Column(modifier = Modifier.fillMaxSize()) {
-            repeat(totalSections) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(SECTION_HEIGHT)
-                        .padding(vertical = 0.5.dp)
-                        .background(MiuixTheme.colorScheme.onSurface.copy(alpha = 0.02f))
-                )
-            }
-        }
-
         // Drop Target Cell Highlight Placeholder (isolated subcomponent)
         if (dragState != null) {
             DropTargetIndicator(
                 dayIndex = dayIndex,
+                sectionHeight = sectionHeight,
                 dragState = dragState
             )
         }
@@ -111,8 +100,8 @@ fun DayCourseColumn(
         renderedCourses.forEach { group ->
             val course = group.primaryCourse
             val isActive = course.isActiveInWeek(selectedWeek)
-            val topOffset = SECTION_HEIGHT * (course.startSection - 1)
-            val cardHeight = SECTION_HEIGHT * course.sectionCount
+            val topOffset = sectionHeight * (course.startSection - 1)
+            val cardHeight = sectionHeight * course.sectionCount
             val isDraggingThisCourse = dragState?.isDragging == true && dragState.draggingCourse?.id == course.id
 
             Box(
@@ -145,12 +134,15 @@ private data class RenderedCourseGroup(
 @Composable
 private fun DropTargetIndicator(
     dayIndex: Int,
+    sectionHeight: Dp,
     dragState: ScheduleDragState
 ) {
     if (dragState.isDragging && dragState.targetDayOfWeek == dayIndex) {
         val draggingCount = dragState.draggingCourse?.sectionCount ?: 2
-        val targetTopOffset = SECTION_HEIGHT * (dragState.targetStartSection - 1)
-        val targetHeight = SECTION_HEIGHT * draggingCount
+        val targetTopOffset = sectionHeight * (dragState.targetStartSection - 1)
+        val targetHeight = sectionHeight * draggingCount
+        val primary = MiuixTheme.colorScheme.primary
+        val shape = RoundedCornerShape(10.dp)
 
         Box(
             modifier = Modifier
@@ -158,27 +150,21 @@ private fun DropTargetIndicator(
                 .height(targetHeight)
                 .offset(y = targetTopOffset)
                 .padding(1.5.dp)
-                .clip(RoundedCornerShape(8.dp))
-                .background(MiuixTheme.colorScheme.primary.copy(alpha = 0.20f))
-                .border(
-                    width = 1.5.dp,
-                    color = MiuixTheme.colorScheme.primary,
-                    shape = RoundedCornerShape(8.dp)
-                ),
+                .background(primary.copy(alpha = 0.16f), shape)
+                .border(width = 1.5.dp, color = primary, shape = shape),
             contentAlignment = Alignment.Center
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
                     text = "调整至此",
                     fontSize = 10.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MiuixTheme.colorScheme.primary
+                    fontWeight = FontWeight.Medium,
+                    color = primary
                 )
                 Text(
                     text = "第${dragState.targetStartSection}-${dragState.targetStartSection + draggingCount - 1}节",
                     fontSize = 8.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = MiuixTheme.colorScheme.primary.copy(alpha = 0.85f)
+                    color = primary.copy(alpha = 0.85f)
                 )
             }
         }

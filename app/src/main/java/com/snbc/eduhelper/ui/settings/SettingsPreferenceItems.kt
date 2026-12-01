@@ -1,74 +1,60 @@
 package com.snbc.eduhelper.ui.settings
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import com.snbc.eduhelper.ui.common.AppSectionTitle
+import com.snbc.eduhelper.ui.common.AppTokens
 import com.snbc.eduhelper.ui.common.LiquidGlassButton
 import com.snbc.eduhelper.ui.common.LiquidGlassButtonStyle
 import com.snbc.eduhelper.ui.common.LiquidGlassCard
-import com.snbc.eduhelper.ui.theme.AppThemeState
-import top.yukonga.miuix.kmp.basic.Switch
+import top.yukonga.miuix.kmp.basic.BasicComponent
+import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.preference.ArrowPreference
+import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
+/**
+ * A titled group of settings, as Miuix lays them out: a small title over a card of rows.
+ */
 @Composable
 fun SettingsGroup(
     title: String,
     modifier: Modifier = Modifier,
-    content: @Composable () -> Unit
+    content: @Composable ColumnScope.() -> Unit
 ) {
-    val isDark = AppThemeState.isDarkTheme()
-    val headerColor = if (isDark) Color(0xFF70B4FF) else MiuixTheme.colorScheme.primary
-
     Column(
+        modifier = modifier.fillMaxWidth()
+    ) {
+        AppSectionTitle(text = title)
+        SettingsCard(content = content)
+    }
+}
+
+/** Glass card that holds the rows of one group of settings. */
+@Composable
+fun SettingsCard(
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    LiquidGlassCard(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp)
+            .padding(horizontal = AppTokens.PageMargin)
     ) {
-        Text(
-            text = title,
-            fontSize = 13.sp,
-            fontWeight = FontWeight.SemiBold,
-            letterSpacing = 0.3.sp,
-            color = headerColor,
-            modifier = Modifier.padding(start = 6.dp, bottom = 8.dp)
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 4.dp),
+            content = content
         )
-        LiquidGlassCard(
-            shape = RoundedCornerShape(20.dp),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 4.dp, vertical = 4.dp)
-            ) {
-                content()
-            }
-        }
     }
 }
 
@@ -76,15 +62,25 @@ fun SettingsGroup(
 fun SettingsDivider(
     modifier: Modifier = Modifier
 ) {
-    Box(
+    HorizontalDivider(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp)
-            .height(0.6.dp)
-            .background(MiuixTheme.colorScheme.onSurface.copy(alpha = 0.06f))
+            .padding(horizontal = AppTokens.CardPadding)
     )
 }
 
+/**
+ * Row of a setting. Tapping it calls [onClick], which opens whatever chooses its value.
+ *
+ * What stands at the end of the row is [value], followed by Miuix's arrow. A row with an
+ * [actionButtonText] gets that button instead, and no arrow: the button acts in place.
+ *
+ * @param subtitle Line under the title that says what the setting does.
+ * @param value What the setting is set to.
+ * @param actionButtonText Label of a button that acts in place.
+ * @param actionButtonStyle Style of that button.
+ * @param onActionButtonClick Called when the button is tapped.
+ */
 @Composable
 fun SettingsItem(
     title: String,
@@ -96,75 +92,55 @@ fun SettingsItem(
     onClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
-    val itemShape = RoundedCornerShape(14.dp)
-    val interactionSource = remember { MutableInteractionSource() }
-    val isPressed by interactionSource.collectIsPressedAsState()
-    val itemBgColor by animateColorAsState(
-        targetValue = if (isPressed && onClick != null) MiuixTheme.colorScheme.onSurface.copy(alpha = 0.08f) else Color.Transparent,
-        animationSpec = tween(durationMillis = 80),
-        label = "SettingsItemBg"
-    )
+    val buttonLabel = actionButtonText
+    val onButtonClick = onActionButtonClick
 
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(itemShape)
-            .background(itemBgColor)
-            .clickable(
-                enabled = onClick != null,
-                interactionSource = interactionSource,
-                indication = null
-            ) { onClick?.invoke() }
-            .padding(horizontal = 12.dp, vertical = 12.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
-            Text(
-                text = title,
-                fontSize = 15.sp,
-                fontWeight = FontWeight.Medium,
-                color = MiuixTheme.colorScheme.onSurface
-            )
-            if (!subtitle.isNullOrBlank()) {
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = subtitle,
-                    fontSize = 12.sp,
-                    lineHeight = 16.sp,
-                    color = MiuixTheme.colorScheme.onSurface.copy(alpha = 0.65f)
+    when {
+        buttonLabel != null && onButtonClick != null -> BasicComponent(
+            title = title,
+            summary = subtitle,
+            endActions = {
+                LiquidGlassButton(
+                    text = buttonLabel,
+                    onClick = onButtonClick,
+                    style = actionButtonStyle
                 )
-            }
-        }
+            },
+            insideMargin = PaddingValues(AppTokens.CardPadding),
+            onClick = onClick,
+            modifier = modifier
+        )
 
-        if (actionButtonText != null && onActionButtonClick != null) {
-            LiquidGlassButton(
-                text = actionButtonText,
-                onClick = onActionButtonClick,
-                style = actionButtonStyle,
-                shape = RoundedCornerShape(10.dp),
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
-            )
-        } else if (!value.isNullOrBlank()) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = value,
-                    fontSize = 13.sp,
-                    color = MiuixTheme.colorScheme.onSurface.copy(alpha = 0.65f)
-                )
-                if (onClick != null) {
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(
-                        text = "›",
-                        fontSize = 16.sp,
-                        color = MiuixTheme.colorScheme.onSurface.copy(alpha = 0.45f)
-                    )
-                }
-            }
-        }
+        value.isNullOrBlank() -> ArrowPreference(
+            title = title,
+            summary = subtitle,
+            onClick = onClick,
+            modifier = modifier
+        )
+
+        else -> ArrowPreference(
+            title = title,
+            summary = subtitle,
+            endActions = { SettingsValue(value) },
+            onClick = onClick,
+            modifier = modifier
+        )
     }
 }
 
+/** What a setting is set to, in the style Miuix gives the end of a row. */
+@Composable
+private fun SettingsValue(value: String) {
+    Text(
+        text = value,
+        fontSize = MiuixTheme.textStyles.body2.fontSize,
+        color = MiuixTheme.colorScheme.onSurfaceVariantActions,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis
+    )
+}
+
+/** Row of a setting that is either on or off. Tapping the row switches it. */
 @Composable
 fun SettingsSwitchItem(
     title: String,
@@ -173,34 +149,11 @@ fun SettingsSwitchItem(
     onCheckedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Row(
+    SwitchPreference(
+        title = title,
+        summary = subtitle,
+        checked = checked,
+        onCheckedChange = onCheckedChange,
         modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 10.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
-            Text(
-                text = title,
-                fontSize = 15.sp,
-                fontWeight = FontWeight.Medium,
-                color = MiuixTheme.colorScheme.onSurface
-            )
-            if (!subtitle.isNullOrBlank()) {
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = subtitle,
-                    fontSize = 12.sp,
-                    lineHeight = 16.sp,
-                    color = MiuixTheme.colorScheme.onSurface.copy(alpha = 0.65f)
-                )
-            }
-        }
-
-        Switch(
-            checked = checked,
-            onCheckedChange = onCheckedChange
-        )
-    }
+    )
 }

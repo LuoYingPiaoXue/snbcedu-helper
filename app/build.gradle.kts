@@ -23,7 +23,8 @@ android {
 
     defaultConfig {
         applicationId = "com.snbc.eduhelper"
-        minSdk = 26
+        // Miuix glass renders through RuntimeShader, which needs Android 13.
+        minSdk = 33
         targetSdk = 36
         versionCode = 102
         versionName = "1.0.0"
@@ -64,6 +65,13 @@ android {
         compose = true
         buildConfig = true
     }
+    packaging {
+        dex {
+            // From minSdk 28 AGP stores dex uncompressed, which would grow this APK from about
+            // 21 MB to 53 MB; the project hands it out as a plain file.
+            useLegacyPackaging = true
+        }
+    }
 }
 
 kotlin {
@@ -93,6 +101,9 @@ dependencies {
     implementation(libs.miuix.ui)
     implementation(libs.miuix.preference)
     implementation(libs.miuix.icons)
+    implementation(libs.miuix.glass)
+    implementation(libs.miuix.blur)
+    implementation(libs.miuix.material)
 
     // Image loading
     implementation(libs.coil.compose)
@@ -107,10 +118,6 @@ dependencies {
 
     testImplementation(libs.junit)
     debugImplementation(libs.androidx.compose.ui.tooling)
-
-    // AndroidLiquidGlass / Backdrop by Kyant0
-    implementation("io.github.kyant0:backdrop:2.0.0")
-    implementation("io.github.kyant0:shapes:1.2.0")
 }
 
 tasks.withType<com.android.build.gradle.internal.tasks.CheckAarMetadataTask> {

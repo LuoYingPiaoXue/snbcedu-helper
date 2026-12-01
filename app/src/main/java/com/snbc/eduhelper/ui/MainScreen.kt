@@ -14,13 +14,13 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -28,29 +28,26 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.kyant.backdrop.backdrops.layerBackdrop
-import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import com.snbc.eduhelper.data.repository.ScheduleRepository
+import com.snbc.eduhelper.ui.about.AboutScreen
+import com.snbc.eduhelper.ui.about.LicenseScreen
 import com.snbc.eduhelper.ui.common.CustomBackgroundSurface
 import com.snbc.eduhelper.ui.common.FloatingDock
 import com.snbc.eduhelper.ui.electricity.ElectricityScreen
 import com.snbc.eduhelper.ui.grade.GradeScreen
-import com.snbc.eduhelper.ui.more.MoreScreen
-import com.snbc.eduhelper.ui.schedule.ScheduleScreen
 import com.snbc.eduhelper.ui.schedule.ScheduleViewModel
-import com.snbc.eduhelper.ui.settings.SettingsScreen
 import com.snbc.eduhelper.ui.settings.SettingsViewModel
-import com.snbc.eduhelper.ui.today.TodayScreen
-import com.snbc.eduhelper.ui.today.TodayViewModel
-import com.snbc.eduhelper.ui.todo.TodoScreen
-import com.snbc.eduhelper.ui.todo.TodoViewModel
-import com.snbc.eduhelper.ui.about.AboutScreen
-import com.snbc.eduhelper.ui.about.LicenseScreen
 import com.snbc.eduhelper.ui.settings.wallpaper.WallpaperSettingScreen
-import top.yukonga.miuix.kmp.basic.Scaffold
+import com.snbc.eduhelper.ui.today.TodayViewModel
+import com.snbc.eduhelper.ui.todo.TodoViewModel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import top.yukonga.miuix.kmp.blur.layerBackdrop
+import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
+import top.yukonga.miuix.kmp.utils.MiuixPopupUtils
 
 enum class MainTab(val title: String) {
     TODAY("今日"),
@@ -76,14 +73,48 @@ fun MainScreen(
     scheduleViewModel: ScheduleViewModel = viewModel(),
     settingsViewModel: SettingsViewModel = viewModel()
 ) {
+    // The page on screen and the tab the FloatingDock points at. They differ only while a page
+    // that was never composed waits for the indicator: see [COLD_TAB_TRAVEL_MS].
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
+    var targetTab by rememberSaveable { mutableIntStateOf(selectedTab) }
     var activeScreen by rememberSaveable { mutableStateOf(ActiveScreen.MAIN) }
+
+    // Tabs opened so far. Each stays composed under [TabPage], so going back to one redraws it
+    // instead of rebuilding it.
+    var composedTabs by remember { mutableStateOf(setOf(selectedTab)) }
+    val shownTabs = if (selectedTab in composedTabs) composedTabs else composedTabs + selectedTab
+    SideEffect { if (selectedTab !in composedTabs) composedTabs = composedTabs + selectedTab }
+
+    LaunchedEffect(targetTab) {
+        if (targetTab != selectedTab) {
+            if (targetTab !in composedTabs) delay(COLD_TAB_TRAVEL_MS)
+            selectedTab = targetTab
+        }
+    }
+
+    // From the FloatingDock. A page that is already composed takes over at once.
+    val selectTab: (Int) -> Unit = { tab ->
+        targetTab = tab
+        if (tab in composedTabs) selectedTab = tab
+    }
+    // From a shortcut on a page, where the destination is what was asked for.
+    val openTab: (Int) -> Unit = { tab ->
+        targetTab = tab
+        selectedTab = tab
+    }
 
     val repository = remember { ScheduleRepository.getInstance() }
     val hasCustomBackground by repository.hasCustomBackgroundFlow.collectAsState()
     val backgroundDimAlpha by repository.backgroundDimAlphaFlow.collectAsState()
     val backgroundBlurRadius by repository.backgroundBlurRadiusFlow.collectAsState()
     val backgroundTimestamp by repository.backgroundTimestampFlow.collectAsState()
+
+    // The dock's todo tab carries the number of todos still open.
+    val pendingTodos by remember(todoViewModel) {
+        todoViewModel.uiState
+            .map { it.inProgressCount }
+            .distinctUntilChanged()
+    }.collectAsState(initial = 0)
 
     val pageBackdrop = rememberLayerBackdrop()
 
@@ -162,44 +193,21 @@ fun MainScreen(
                             )
                         }
                         ActiveScreen.MAIN -> {
-                            Scaffold(
-                                modifier = Modifier.fillMaxSize(),
-                                containerColor = Color.Transparent,
-                                contentWindowInsets = WindowInsets.statusBars
-                            ) { innerPadding ->
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .padding(top = innerPadding.calculateTopPadding())
-                                ) {
-                                    when (selectedTab) {
-                                        0 -> TodayScreen(
-                                            viewModel = todayViewModel,
-                                            onNavigateToTodo = { selectedTab = 1 },
-                                            onCourseClick = { course ->
-                                                scheduleViewModel.showCourseDetail(course)
-                                                selectedTab = 2
-                                            },
-                                            onPreviewWeek1Click = {
-                                                scheduleViewModel.resetToWeek(1)
-                                                selectedTab = 2
-                                            },
-                                            onViewHistoryScheduleClick = {
-                                                scheduleViewModel.resetToWeek(scheduleViewModel.uiState.value.totalWeeks)
-                                                selectedTab = 2
-                                            }
-                                        )
-                                        1 -> TodoScreen(viewModel = todoViewModel)
-                                        2 -> ScheduleScreen(viewModel = scheduleViewModel)
-                                        3 -> MoreScreen(
-                                            onNavigateToGrade = { activeScreen = ActiveScreen.GRADE },
-                                            onNavigateToElectricity = { activeScreen = ActiveScreen.ELECTRICITY }
-                                        )
-                                        4 -> SettingsScreen(
-                                            viewModel = settingsViewModel,
-                                            onNavigateToWallpaper = { activeScreen = ActiveScreen.WALLPAPER },
-                                            onNavigateToAbout = { activeScreen = ActiveScreen.ABOUT }
-                                        )
+                            // Every page brings its own top bar, and with it the status-bar inset.
+                            Box(modifier = Modifier.fillMaxSize()) {
+                                shownTabs.forEach { tab ->
+                                    key(tab) {
+                                        TabPage(visible = tab == selectedTab) {
+                                            MainTabPage(
+                                                tab = tab,
+                                                todayViewModel = todayViewModel,
+                                                todoViewModel = todoViewModel,
+                                                scheduleViewModel = scheduleViewModel,
+                                                settingsViewModel = settingsViewModel,
+                                                onSelectTab = openTab,
+                                                onOpenScreen = { activeScreen = it }
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -219,15 +227,16 @@ fun MainScreen(
                 .zIndex(10f)
         ) {
             FloatingDock(
-                selectedTab = selectedTab,
-                onTabSelected = { selectedTab = it },
-                backdrop = pageBackdrop
+                selectedTab = targetTab,
+                onTabSelected = selectTab,
+                backdrop = pageBackdrop,
+                pendingTodos = pendingTodos
             )
         }
 
         // Layer 3: Miuix Popup Host on topmost layer (zIndex 100f) so all BottomSheets and Dialogs appear above everything
         Box(modifier = Modifier.fillMaxSize().zIndex(100f)) {
-            top.yukonga.miuix.kmp.utils.MiuixPopupUtils.MiuixPopupHost()
+            MiuixPopupUtils.MiuixPopupHost()
         }
     }
 }

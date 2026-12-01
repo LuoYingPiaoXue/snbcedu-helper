@@ -11,7 +11,13 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.update
+
+/** Views of the todo list; [label] is what its filter tab says. */
+enum class TodoFilter(val label: String) {
+    ALL("全部"),
+    IN_PROGRESS("进行中"),
+    COMPLETED("已完成")
+}
 
 @Immutable
 data class TodoUiState(

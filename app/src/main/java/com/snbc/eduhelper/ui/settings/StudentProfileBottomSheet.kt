@@ -1,6 +1,5 @@
 package com.snbc.eduhelper.ui.settings
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,23 +13,26 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.snbc.eduhelper.model.StudentProfile
+import com.snbc.eduhelper.ui.common.SheetFormGroup
 import com.snbc.eduhelper.ui.common.LiquidGlassButton
 import com.snbc.eduhelper.ui.common.LiquidGlassButtonStyle
 import com.snbc.eduhelper.ui.common.LiquidGlassCapsule
-import com.snbc.eduhelper.ui.common.LiquidGlassCard
+import com.snbc.eduhelper.ui.common.liquidGlassControl
+import com.snbc.eduhelper.ui.theme.AppThemeState
+import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.extended.Contacts
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.window.WindowBottomSheet
 
+/** The student behind the account, as the edu system has them. */
 @Composable
 fun StudentProfileBottomSheet(
     isVisible: Boolean,
@@ -42,6 +44,9 @@ fun StudentProfileBottomSheet(
     onLogout: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val isDark = AppThemeState.isDarkTheme()
+    val colors = MiuixTheme.colorScheme
+
     WindowBottomSheet(
         show = isVisible,
         onDismissRequest = onDismiss,
@@ -52,7 +57,7 @@ fun StudentProfileBottomSheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .navigationBarsPadding()
-                .padding(horizontal = 16.dp, vertical = 8.dp)
+                .padding(top = 8.dp, bottom = 24.dp)
         ) {
             val name = profile?.name?.trim()?.ifBlank { null } ?: "教务学生"
             val studentId = profile?.studentId?.trim()?.ifBlank { null } ?: account.orEmpty()
@@ -61,23 +66,27 @@ fun StudentProfileBottomSheet(
                 profile?.ethnicity?.trim()?.ifBlank { null }
             ).joinToString(" · ")
 
-            // Header Avatar & Name
+            // Portrait and name
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(vertical = 12.dp),
+                    .padding(vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Box(
                     modifier = Modifier
                         .size(56.dp)
-                        .clip(CircleShape)
-                        .background(MiuixTheme.colorScheme.primary.copy(alpha = 0.15f)),
+                        .liquidGlassControl(
+                            shape = CircleShape,
+                            tint = colors.primary.copy(alpha = if (isDark) 0.28f else 0.14f)
+                        ),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(
-                        text = "🎓",
-                        fontSize = 28.sp
+                    Icon(
+                        imageVector = MiuixIcons.Contacts,
+                        contentDescription = null,
+                        modifier = Modifier.size(28.dp),
+                        tint = colors.primary
                     )
                 }
 
@@ -90,53 +99,37 @@ fun StudentProfileBottomSheet(
                     ) {
                         Text(
                             text = name,
-                            fontSize = 20.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = MiuixTheme.colorScheme.onSurface
+                            fontSize = MiuixTheme.textStyles.title3.fontSize,
+                            fontWeight = FontWeight.Medium,
+                            color = colors.onSurface
                         )
-
                         if (genderEth.isNotBlank()) {
-                            LiquidGlassCapsule(
-                                text = genderEth,
-                                isHighlight = true
-                            )
+                            LiquidGlassCapsule(text = genderEth)
                         }
                     }
 
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         text = "学号: $studentId",
-                        fontSize = 13.sp,
-                        color = MiuixTheme.colorScheme.onSurface.copy(alpha = 0.65f)
+                        fontSize = MiuixTheme.textStyles.body2.fontSize,
+                        color = colors.onSurfaceVariantSummary
                     )
                 }
             }
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            // Details Glass Card
-            LiquidGlassCard(
-                shape = RoundedCornerShape(16.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    ProfileInfoRow(label = "所属学院", value = profile?.department?.ifBlank { null } ?: "教务系统未分配")
-                    ProfileInfoRow(label = "就读专业", value = profile?.major?.ifBlank { null } ?: "教务系统未分配")
-                    ProfileInfoRow(label = "行政班级", value = profile?.className?.ifBlank { null } ?: "教务系统未分配")
-                    if (!profile?.birthday.isNullOrBlank()) {
-                        val formattedBday = formatBirthday(profile.birthday)
-                        ProfileInfoRow(label = "出生日期", value = formattedBday)
-                    }
-                    ProfileInfoRow(label = "上次同步", value = lastSyncTime)
+            SheetFormGroup {
+                ProfileInfoRow(label = "所属学院", value = profile?.department?.ifBlank { null } ?: "教务系统未分配")
+                ProfileInfoRow(label = "就读专业", value = profile?.major?.ifBlank { null } ?: "教务系统未分配")
+                ProfileInfoRow(label = "行政班级", value = profile?.className?.ifBlank { null } ?: "教务系统未分配")
+                if (!profile?.birthday.isNullOrBlank()) {
+                    ProfileInfoRow(label = "出生日期", value = formatBirthday(profile.birthday))
                 }
+                ProfileInfoRow(label = "上次同步", value = lastSyncTime)
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(20.dp))
 
             // Action Buttons
             Row(
@@ -150,7 +143,6 @@ fun StudentProfileBottomSheet(
                         onLogout()
                     },
                     style = LiquidGlassButtonStyle.Destructive,
-                    shape = RoundedCornerShape(14.dp),
                     contentPadding = PaddingValues(vertical = 12.dp),
                     modifier = Modifier.weight(1f)
                 )
@@ -162,38 +154,41 @@ fun StudentProfileBottomSheet(
                         onReSync()
                     },
                     style = LiquidGlassButtonStyle.Primary,
-                    shape = RoundedCornerShape(14.dp),
                     contentPadding = PaddingValues(vertical = 12.dp),
                     modifier = Modifier.weight(1f)
                 )
             }
-
-            Spacer(modifier = Modifier.height(12.dp))
         }
     }
 }
 
+/** A labelled line of the student's record. */
 @Composable
 private fun ProfileInfoRow(
     label: String,
     value: String,
     modifier: Modifier = Modifier
 ) {
+    val colors = MiuixTheme.colorScheme
     Row(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 10.dp, vertical = 9.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
             text = label,
-            fontSize = 13.sp,
-            color = MiuixTheme.colorScheme.onSurface.copy(alpha = 0.55f)
+            modifier = Modifier.padding(end = 12.dp),
+            fontSize = MiuixTheme.textStyles.body2.fontSize,
+            color = colors.onSurfaceVariantSummary
         )
         Text(
             text = value,
-            fontSize = 13.sp,
+            fontSize = MiuixTheme.textStyles.body2.fontSize,
             fontWeight = FontWeight.Medium,
-            color = MiuixTheme.colorScheme.onSurface
+            color = colors.onSurface,
+            modifier = Modifier.weight(1f, fill = false)
         )
     }
 }
