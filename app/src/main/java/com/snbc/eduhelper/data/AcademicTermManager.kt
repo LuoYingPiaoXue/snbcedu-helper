@@ -10,11 +10,13 @@ import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import java.time.Instant
@@ -48,8 +50,21 @@ class AcademicTermManager private constructor(context: Context) {
         preferences[KEY_TOTAL_WEEKS] ?: DEFAULT_TOTAL_WEEKS
     }
 
-    val termStatusFlow: Flow<TermStatus> = combine(startDateFlow, totalWeeksFlow) { startDate, totalWeeks ->
-        getTermStatus(today = LocalDate.now(), startDate = startDate, totalWeeks = totalWeeks)
+    // 跨天/跨周时 DataStore 不会有任何写入, 学期状态必须由时间本身驱动重算;
+    // Doze 下协程 delay 可能被推迟, 由 App 回前台时的 refreshTermState() 兜底
+    private val dateTickerFlow: Flow<LocalDate> = flow {
+        while (true) {
+            emit(LocalDate.now())
+            delay(DATE_TICK_INTERVAL_MILLIS)
+        }
+    }
+
+    val termStatusFlow: Flow<TermStatus> = combine(
+        dateTickerFlow,
+        startDateFlow,
+        totalWeeksFlow
+    ) { today, startDate, totalWeeks ->
+        getTermStatus(today = today, startDate = startDate, totalWeeks = totalWeeks)
     }
 
     private val _currentTermStatus = MutableStateFlow<TermStatus>(
@@ -101,6 +116,8 @@ class AcademicTermManager private constructor(context: Context) {
         val KEY_TOTAL_WEEKS = intPreferencesKey("total_weeks")
 
         const val DEFAULT_TOTAL_WEEKS: Int = 20
+
+        private const val DATE_TICK_INTERVAL_MILLIS = 60_000L
 
         // Default: 2026-09-01 (Fall semester 2026)
         val DEFAULT_START_DATE: LocalDate = LocalDate.of(2026, 9, 1)

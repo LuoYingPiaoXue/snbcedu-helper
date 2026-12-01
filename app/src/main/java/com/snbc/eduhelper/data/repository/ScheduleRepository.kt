@@ -147,8 +147,8 @@ class ScheduleRepository private constructor(
         credentialStorage.migrateFromPlaintextPrefs(prefs)
         loadPersistedData()
         repositoryScope.launch {
-            termManager.termStatusFlow.collect { status ->
-                _termStatusFlow.value = status
+            termManager.currentTermStatus.collect { status ->
+                publishTermStatus(status)
             }
         }
         repositoryScope.launch {
@@ -174,6 +174,34 @@ class ScheduleRepository private constructor(
                 }
             }
         }
+    }
+
+    /**
+     * 将学期状态发布到 UI 流, 并从同一状态推导当前周次, 保证两条流的取值始终同源一致。
+     * 映射关系与 AcademicTermManager.calculateCurrentWeek 完全等价:
+     * BeforeTerm -> 1, InTerm/InFinalWeek -> 状态携带的周次, AfterTerm -> totalWeeks。
+     */
+    private fun publishTermStatus(status: TermStatus) {
+        _termStatusFlow.value = status
+        _currentWeekFlow.value = when (status) {
+            is TermStatus.InTerm -> status.currentWeek
+            is TermStatus.InFinalWeek -> status.currentWeek
+            is TermStatus.BeforeTerm -> 1
+            is TermStatus.AfterTerm -> _totalWeeksFlow.value
+        }
+    }
+
+    /**
+     * 立即按当前系统日期重算学期状态与周次。
+     * 供 App 回到前台时调用, 覆盖心跳协程在 Doze 下被推迟的窗口。
+     */
+    fun refreshTermState() {
+        val startDate = try {
+            LocalDate.parse(_semesterStartDateFlow.value)
+        } catch (e: Exception) {
+            return
+        }
+        publishTermStatus(AcademicTermManager.getTermStatus(LocalDate.now(), startDate, _totalWeeksFlow.value))
     }
 
     private fun loadPersistedData() {
@@ -1041,40 +1069,7 @@ class ScheduleRepository private constructor(
     fun deduceSemesterNameAndCode(
         mobileCourses: List<com.snbc.eduhelper.data.model.MobileCourseItem>,
         startDateStr: String?
-    ): Pair<String, String> {
-        for (c in mobileCourses) {
-            val id = c.jx0404id.trim()
-            if (id.length >= 9 && id.take(8).all { it.isDigit() }) {
-                val y1 = id.substring(0, 4)
-                val y2 = id.substring(4, 8)
-                val semNum = id.substring(8, 9)
-                val semText = when (semNum) {
-                    "1" -> "第一学期"
-                    "2" -> "第二学期"
-                    "3" -> "第三学期"
-                    else -> "第${semNum}学期"
-                }
-                return Pair("$y1-${y2}学年 $semText", "$y1-$y2-$semNum")
-            }
-        }
-
-        if (!startDateStr.isNullOrBlank()) {
-            try {
-                val date = LocalDate.parse(startDateStr)
-                val year = date.year
-                val month = date.monthValue
-                return if (month >= 8 || month == 1) {
-                    val nextYear = year + 1
-                    Pair("$year-${nextYear}学年 第一学期", "$year-$nextYear-1")
-                } else {
-                    val prevYear = year - 1
-                    Pair("$prevYear-${year}学年 第二学期", "$prevYear-$year-2")
-                }
-            } catch (e: Exception) {}
-        }
-
-        return Pair("2026-2027学年 第一学期", "2026-2027-1")
-    }
+    ): Pair<String, String> = Companion.deduceSemesterNameAndCode(mobileCourses, startDateStr)
 
     fun generateSemesterOptions(currentName: String, currentCode: String): List<SemesterOption> {
         val list = mutableListOf<SemesterOption>()
@@ -1279,6 +1274,8 @@ class ScheduleRepository private constructor(
         @Volatile
         private var instance: ScheduleRepository? = null
 
+        private const val DEFAULT_SEMESTER_CODE = "2026-2027-1"
+
         fun init(context: Context): ScheduleRepository {
             return instance ?: synchronized(this) {
                 instance ?: ScheduleRepository(context.applicationContext).also { instance = it }
@@ -1300,6 +1297,73 @@ class ScheduleRepository private constructor(
 
             val candidates = listOfNotNull(fromApi, fromCourses, fromDates).filter { it > 0 }
             return (candidates.maxOrNull() ?: 20).coerceIn(1, 40)
+        }
+
+        /**
+         * 学期名称与代码由全部课程共同裁决, 不能只取第一条可解析的 jx0404id:
+         * 接口返回的课程顺序与子集并不稳定 (week=all 失败时会退化成仅本周课表),
+         * 沿用旧学期教学任务 ID 的课程 (如重修) 一旦排到首位, 单条取样就会把学期误判为上学期。
+         *
+         * - 课程 ID 全部一致: 直接采用
+         * - 课程 ID 存在分歧: 优先取与开学日期所属学期一致者, 否则取票数最多者
+         * - 无任何课程 ID 可解析: 按开学日期所属学年学期推导
+         */
+        fun deduceSemesterNameAndCode(
+            mobileCourses: List<com.snbc.eduhelper.data.model.MobileCourseItem>,
+            startDateStr: String?
+        ): Pair<String, String> {
+            val semesterVotes = mobileCourses.mapNotNull { parseSemesterCode(it.jx0404id) }
+            val semesterOfStartDate = startDateStr?.let { deduceSemesterCodeFromStartDate(it) }
+
+            val electedCode = when {
+                semesterVotes.isEmpty() -> semesterOfStartDate ?: DEFAULT_SEMESTER_CODE
+                semesterVotes.any { it != semesterVotes.first() } ->
+                    resolveSplitVotes(semesterVotes, semesterOfStartDate)
+                else -> semesterVotes.first()
+            }
+            return semesterDisplayName(electedCode) to electedCode
+        }
+
+        /** 从排课计划 ID 前 9 位解析学期代码: 202620271000730 -> 2026-2027-1 */
+        private fun parseSemesterCode(rawId: String): String? {
+            val id = rawId.trim()
+            if (id.length < 9 || !id.take(8).all { it.isDigit() }) return null
+            return "${id.substring(0, 4)}-${id.substring(4, 8)}-${id.substring(8, 9)}"
+        }
+
+        /** 按开学日期归属学年学期: 8~12 月及 1 月开学为第一学期, 2~7 月开学为第二学期 */
+        private fun deduceSemesterCodeFromStartDate(startDateStr: String): String? {
+            return try {
+                val date = LocalDate.parse(startDateStr)
+                if (date.monthValue >= 8 || date.monthValue == 1) {
+                    "${date.year}-${date.year + 1}-1"
+                } else {
+                    "${date.year - 1}-${date.year}-2"
+                }
+            } catch (e: Exception) {
+                null
+            }
+        }
+
+        /**
+         * 课程 ID 之间存在分歧时的裁决: 优先取与开学日期所属学期一致者, 否则取票数最多者。
+         * 票数相同时保留先出现者, 与旧的"取首条"取向一致。
+         */
+        private fun resolveSplitVotes(semesterVotes: List<String>, semesterOfStartDate: String?): String {
+            if (semesterOfStartDate != null && semesterOfStartDate in semesterVotes) return semesterOfStartDate
+            val votesByCode = semesterVotes.groupingBy { it }.eachCount()
+            return semesterVotes.maxBy { votesByCode[it] ?: 0 }
+        }
+
+        /** 2026-2027-1 -> 2026-2027学年 第一学期 */
+        private fun semesterDisplayName(code: String): String {
+            val termText = when (val term = code.substringAfterLast('-')) {
+                "1" -> "第一学期"
+                "2" -> "第二学期"
+                "3" -> "第三学期"
+                else -> "第${term}学期"
+            }
+            return "${code.substringBeforeLast('-')}学年 $termText"
         }
     }
 }
