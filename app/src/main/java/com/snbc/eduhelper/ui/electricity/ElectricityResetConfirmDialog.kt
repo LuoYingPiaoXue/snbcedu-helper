@@ -13,13 +13,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.snbc.eduhelper.ui.common.AppGlassDialog
+import com.snbc.eduhelper.ui.common.AppGlassDialogButtons
 import com.snbc.eduhelper.ui.common.AppTokens
 import com.snbc.eduhelper.ui.common.SheetFormGroup
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.window.WindowDialog
 
 /** Asks to confirm unbinding the dorm room: the binding and the cached readings go with it. */
 @Composable
@@ -32,7 +32,7 @@ fun ElectricityResetConfirmDialog(
 ) {
     val colors = MiuixTheme.colorScheme
 
-    WindowDialog(
+    AppGlassDialog(
         show = isVisible,
         title = "重新绑定宿舍",
         onDismissRequest = onCancel,
@@ -87,25 +87,12 @@ fun ElectricityResetConfirmDialog(
 
             Spacer(modifier = Modifier.height(20.dp))
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                TextButton(
-                    text = "取消",
-                    onClick = onCancel,
-                    modifier = Modifier.weight(1f)
-                )
-                TextButton(
-                    text = "确认解绑",
-                    onClick = onConfirm,
-                    modifier = Modifier.weight(1f),
-                    colors = ButtonDefaults.textButtonColors(
-                        color = colors.error.copy(alpha = 0.12f),
-                        textColor = colors.error
-                    )
-                )
-            }
+            AppGlassDialogButtons(
+                confirmText = "确认解绑",
+                onCancel = onCancel,
+                onConfirm = onConfirm,
+                confirmRole = GlassDialogButtonRole.Destructive,
+            )
         }
     }
 }

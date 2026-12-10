@@ -21,8 +21,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.snbc.eduhelper.ui.theme.AppThemeState
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.squircle.squircleSurface
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.window.WindowBottomSheet
 
 /**
  * Grid of pills, one for each value a setting can take. The value in use is filled with the
@@ -58,7 +58,7 @@ fun OptionGrid(
                     val isSelected = index == selectedIndex
                     OptionPill(
                         label = label,
-                        note = if (index == notedIndex && !isSelected) note else "",
+                        note = if (index == notedIndex) note else "",
                         isSelected = isSelected,
                         onClick = { onSelect(index) },
                         modifier = Modifier.weight(1f)
@@ -88,9 +88,9 @@ private fun OptionPill(
 
     Box(
         modifier = modifier
-            .background(
+            .squircleSurface(
                 color = if (isSelected) colors.primary else colors.onSurface.copy(alpha = if (isDark) 0.10f else 0.05f),
-                shape = AppTokens.ControlShape
+                cornerRadius = AppTokens.ControlCornerRadius
             )
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
@@ -114,7 +114,7 @@ private fun OptionPill(
                 Text(
                     text = note,
                     fontSize = MiuixTheme.textStyles.footnote2.fontSize,
-                    color = colors.onSurfaceVariantSummary
+                    color = if (isSelected) colors.onPrimary.copy(alpha = 0.85f) else colors.onSurfaceVariantSummary
                 )
             }
         }
@@ -141,17 +141,17 @@ fun OptionGridSheet(
     notedIndex: Int = -1,
     note: String = ""
 ) {
-    WindowBottomSheet(
+    AppGlassBottomSheet(
         show = isVisible,
         onDismissRequest = onDismiss,
         title = title,
         modifier = modifier
-    ) {
+    ) { innerPadding ->
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .navigationBarsPadding()
-                .padding(bottom = 24.dp)
+                .padding(top = innerPadding.calculateTopPadding(), bottom = 24.dp)
         ) {
             SheetLead(text = summary, modifier = Modifier.padding(top = 4.dp))
             Spacer(modifier = Modifier.height(4.dp))

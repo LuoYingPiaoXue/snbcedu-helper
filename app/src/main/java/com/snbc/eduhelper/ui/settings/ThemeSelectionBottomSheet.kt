@@ -7,10 +7,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.snbc.eduhelper.ui.common.SheetLead
 import com.snbc.eduhelper.model.ThemeMode
+import com.snbc.eduhelper.ui.common.AppGlassBottomSheet
+import com.snbc.eduhelper.ui.common.SheetLead
 import top.yukonga.miuix.kmp.preference.RadioButtonPreference
-import top.yukonga.miuix.kmp.window.WindowBottomSheet
 
 /** Picks whether the app follows the system's light or dark appearance, or keeps one of them. */
 @Composable
@@ -21,17 +21,17 @@ fun ThemeSelectionBottomSheet(
     onSelectTheme: (ThemeMode) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    WindowBottomSheet(
+    AppGlassBottomSheet(
         show = isVisible,
         onDismissRequest = onDismiss,
         title = "深色模式设置",
         modifier = modifier
-    ) {
+    ) { innerPadding ->
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .navigationBarsPadding()
-                .padding(bottom = 16.dp)
+                .padding(top = innerPadding.calculateTopPadding(), bottom = 16.dp)
         ) {
             SheetLead(
                 text = "选择深浅色视觉风格或跟随系统设置自动切换",

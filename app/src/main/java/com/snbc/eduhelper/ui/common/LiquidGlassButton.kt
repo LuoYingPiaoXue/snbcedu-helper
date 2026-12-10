@@ -117,12 +117,13 @@ fun LiquidGlassButton(
 ) {
     val isDark = AppThemeState.isDarkTheme()
     val colors = MiuixTheme.colorScheme
+    val accentText = if (MiuixTheme.isDynamicColor) colors.primary else colors.onTertiaryContainer
     val textColor = style.textColor(
         isDark = isDark,
         error = colors.error,
         onErrorContainer = colors.onErrorContainer,
         onSurface = colors.onSurface,
-        onTertiaryContainer = colors.onTertiaryContainer,
+        onTertiaryContainer = accentText,
     )
 
     LiquidGlassButton(

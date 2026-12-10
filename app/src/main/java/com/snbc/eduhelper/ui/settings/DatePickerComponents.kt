@@ -32,62 +32,7 @@ import com.snbc.eduhelper.ui.theme.AppThemeState
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
-/**
- * One part of a date, with the buttons that step it.
- *
- * @param label Which part: the year, the month or the day.
- * @param value What that part is set to, with its unit.
- * @param onMinus Steps the part down.
- * @param onPlus Steps the part up.
- */
-@Composable
-fun NumberSelectorField(
-    label: String,
-    value: String,
-    onMinus: () -> Unit,
-    onPlus: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val isDark = AppThemeState.isDarkTheme()
-    val colors = MiuixTheme.colorScheme
-
-    Column(
-        modifier = modifier
-            .background(
-                color = colors.onSurface.copy(alpha = if (isDark) 0.08f else 0.05f),
-                shape = AppTokens.ControlShape
-            )
-            .padding(vertical = 10.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Text(
-            text = label,
-            fontSize = MiuixTheme.textStyles.footnote2.fontSize,
-            color = colors.onSurfaceVariantSummary
-        )
-
-        Spacer(modifier = Modifier.size(6.dp))
-
-        Text(
-            text = value,
-            fontSize = MiuixTheme.textStyles.body1.fontSize,
-            fontWeight = FontWeight.Medium,
-            color = colors.onSurface
-        )
-
-        Spacer(modifier = Modifier.size(10.dp))
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceEvenly
-        ) {
-            MiniStepButton(text = "−", onClick = onMinus)
-            MiniStepButton(text = "+", onClick = onPlus)
-        }
-    }
-}
-
-/** Button that steps the part of a date it sits under. */
+/** Button that steps the part of a date or time it sits under. */
 @Composable
 fun MiniStepButton(
     text: String,

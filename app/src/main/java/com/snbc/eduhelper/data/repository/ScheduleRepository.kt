@@ -92,6 +92,9 @@ class ScheduleRepository private constructor(
     private val _themeModeFlow = MutableStateFlow(ThemeMode.FOLLOW_SYSTEM)
     val themeModeFlow: StateFlow<ThemeMode> = _themeModeFlow.asStateFlow()
 
+    private val _dynamicColorEnabledFlow = MutableStateFlow(true)
+    val dynamicColorEnabledFlow: StateFlow<Boolean> = _dynamicColorEnabledFlow.asStateFlow()
+
     private val _showNonCurrentWeekCoursesFlow = MutableStateFlow(false)
     val showNonCurrentWeekCoursesFlow: StateFlow<Boolean> = _showNonCurrentWeekCoursesFlow.asStateFlow()
     val showNonCurrentWeekCourses: Flow<Boolean> get() = showNonCurrentWeekCoursesFlow
@@ -208,6 +211,7 @@ class ScheduleRepository private constructor(
     private fun loadPersistedData() {
         val savedTheme = prefs.getString(KEY_THEME_MODE, null)
         _themeModeFlow.value = ThemeMode.fromName(savedTheme)
+        _dynamicColorEnabledFlow.value = prefs.getBoolean(KEY_DYNAMIC_COLOR, true)
 
         _showNonCurrentWeekCoursesFlow.value = prefs.getBoolean(KEY_SHOW_NON_CURRENT_WEEK_COURSES, false)
 
@@ -595,6 +599,11 @@ class ScheduleRepository private constructor(
     fun setThemeMode(mode: ThemeMode) {
         _themeModeFlow.value = mode
         prefs.edit().putString(KEY_THEME_MODE, mode.name).apply()
+    }
+
+    fun setDynamicColorEnabled(enabled: Boolean) {
+        _dynamicColorEnabledFlow.value = enabled
+        prefs.edit().putBoolean(KEY_DYNAMIC_COLOR, enabled).apply()
     }
 
     fun setShowNonCurrentWeekCourses(show: Boolean) {
@@ -1236,6 +1245,7 @@ class ScheduleRepository private constructor(
 
     companion object {
         private const val KEY_THEME_MODE = "key_theme_mode"
+        private const val KEY_DYNAMIC_COLOR = "key_dynamic_color"
         private const val TAG = "ScheduleRepository"
         private const val KEY_SHOW_NON_CURRENT_WEEK_COURSES = "key_show_non_current_week_courses"
         private const val KEY_HAS_CUSTOM_BACKGROUND = "key_has_custom_background"

@@ -30,7 +30,7 @@ fun LiquidGlassCard(
     modifier: Modifier = Modifier,
     shape: Shape = AppTokens.CardShape,
     blurRadius: Dp = GlassSurfaces.CardBlurRadius,
-    elevation: Dp = 8.dp,
+    elevation: Dp = 4.dp,
     onClick: (() -> Unit)? = null,
     onLongClick: (() -> Unit)? = null,
     content: @Composable BoxScope.() -> Unit

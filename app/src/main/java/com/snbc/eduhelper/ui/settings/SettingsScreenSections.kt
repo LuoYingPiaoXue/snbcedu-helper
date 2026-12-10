@@ -19,6 +19,17 @@ fun AppearanceSettingsGroup(
             onClick = viewModel::showThemeDialog
         )
         SettingsDivider()
+        SettingsSwitchItem(
+            title = "莫奈动态取色",
+            subtitle = if (state.hasCustomBackground) {
+                "根据当前自定义壁纸自动生成协调配色"
+            } else {
+                "跟随系统壁纸生成莫奈动态主题色彩"
+            },
+            checked = state.dynamicColorEnabled,
+            onCheckedChange = viewModel::setDynamicColorEnabled
+        )
+        SettingsDivider()
         SettingsItem(
             title = "课表背景壁纸",
             subtitle = if (state.hasCustomBackground) {

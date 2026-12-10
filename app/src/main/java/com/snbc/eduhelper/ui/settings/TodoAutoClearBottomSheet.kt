@@ -7,10 +7,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.snbc.eduhelper.ui.common.SheetLead
 import com.snbc.eduhelper.model.TodoAutoClearDuration
+import com.snbc.eduhelper.ui.common.AppGlassBottomSheet
+import com.snbc.eduhelper.ui.common.SheetLead
 import top.yukonga.miuix.kmp.preference.RadioButtonPreference
-import top.yukonga.miuix.kmp.window.WindowBottomSheet
 
 /** Picks how long a finished todo stays before the app clears it. */
 @Composable
@@ -21,17 +21,17 @@ fun TodoAutoClearBottomSheet(
     onSelectDuration: (TodoAutoClearDuration) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    WindowBottomSheet(
+    AppGlassBottomSheet(
         show = isVisible,
         onDismissRequest = onDismiss,
         title = "自动清理已完成事项",
         modifier = modifier
-    ) {
+    ) { innerPadding ->
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .navigationBarsPadding()
-                .padding(bottom = 16.dp)
+                .padding(top = innerPadding.calculateTopPadding(), bottom = 16.dp)
         ) {
             SheetLead(
                 text = "设置已打卡完成待办事项的自动清理保留期限",

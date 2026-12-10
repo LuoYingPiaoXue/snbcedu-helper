@@ -25,8 +25,8 @@ import com.snbc.eduhelper.ui.common.AppPage
 import com.snbc.eduhelper.ui.common.AppTokens
 import com.snbc.eduhelper.ui.common.ItemActionDialog
 import com.snbc.eduhelper.ui.common.LocalLiquidBackdrop
+import com.snbc.eduhelper.ui.common.LocalOnWallpaper
 import com.snbc.eduhelper.ui.common.PageCaption
-import com.snbc.eduhelper.ui.common.PageFab
 import com.snbc.eduhelper.ui.common.isScrolledBack
 import com.snbc.eduhelper.ui.common.liquidGlassControl
 import com.snbc.eduhelper.ui.common.pageScroll
@@ -48,13 +48,26 @@ fun TodoScreen(
     val state by viewModel.uiState.collectAsState()
     val scrollBehavior = MiuixScrollBehavior()
     val listState = rememberLazyListState()
+    val isContentScrolled = isScrolledBack(listState)
+    val filters = TodoFilter.entries
 
     Box(modifier = modifier.fillMaxSize()) {
         AppPage(
             title = "待办",
             subtitle = "已完成 ${state.completedCount}/${state.allCount} 项",
             scrollBehavior = scrollBehavior,
-            isContentScrolled = isScrolledBack(listState)
+            isContentScrolled = isContentScrolled,
+            bottomContent = {
+                TodoFilterTabs(
+                    tabs = filters.map { filter -> "${filter.label} ${filter.count(state)}" },
+                    selectedIndex = filters.indexOf(state.selectedFilter),
+                    onSelect = { viewModel.setFilter(filters[it]) },
+                    surfaceAlpha = if (LocalOnWallpaper.current || isContentScrolled) 1f else 0f,
+                    modifier = Modifier
+                        .padding(horizontal = AppTokens.PageMargin)
+                        .padding(top = 4.dp, bottom = 10.dp)
+                )
+            }
         ) { innerPadding ->
             LazyColumn(
                 state = listState,
@@ -63,22 +76,10 @@ fun TodoScreen(
                     .pageScroll(scrollBehavior),
                 overscrollEffect = null,
                 contentPadding = PaddingValues(
-                    top = innerPadding.calculateTopPadding(),
+                    top = innerPadding.calculateTopPadding() + 6.dp,
                     bottom = 96.dp
                 )
             ) {
-                item(key = "filter") {
-                    val filters = TodoFilter.entries
-                    TodoFilterTabs(
-                        tabs = filters.map { filter -> "${filter.label} ${filter.count(state)}" },
-                        selectedIndex = filters.indexOf(state.selectedFilter),
-                        onSelect = { viewModel.setFilter(filters[it]) },
-                        modifier = Modifier
-                            .padding(horizontal = AppTokens.PageMargin)
-                            .padding(top = 4.dp, bottom = 12.dp)
-                    )
-                }
-
                 if (state.filteredTodos.isEmpty()) {
                     item(key = "empty") {
                         TodoEmptyState(filter = state.selectedFilter)
@@ -101,9 +102,6 @@ fun TodoScreen(
                 }
             }
         }
-
-        // Floating Action Button (FAB)
-        PageFab(onClick = viewModel::showAddTodoSheet, contentDescription = "新增待办")
 
         // Edit / Add BottomSheet
         TodoEditBottomSheet(
@@ -148,6 +146,7 @@ private fun TodoFilterTabs(
     tabs: List<String>,
     selectedIndex: Int,
     onSelect: (Int) -> Unit,
+    surfaceAlpha: Float,
     modifier: Modifier = Modifier
 ) {
     val backdrop = LocalLiquidBackdrop.current
@@ -157,6 +156,7 @@ private fun TodoFilterTabs(
             selectedIndex = selectedIndex,
             onSelect = onSelect,
             backdrop = backdrop,
+            surfaceAlpha = surfaceAlpha,
             modifier = modifier
         )
     } else {

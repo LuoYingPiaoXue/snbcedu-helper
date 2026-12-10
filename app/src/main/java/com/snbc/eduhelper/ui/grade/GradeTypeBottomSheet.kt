@@ -7,8 +7,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.snbc.eduhelper.ui.common.AppGlassBottomSheet
 import top.yukonga.miuix.kmp.preference.RadioButtonPreference
-import top.yukonga.miuix.kmp.window.WindowBottomSheet
 
 /** Picks which of a class's attempts counts towards its grade. */
 @Composable
@@ -25,17 +25,17 @@ fun GradeTypeBottomSheet(
         "0" to "首次成绩 (初次考试得分)"
     )
 
-    WindowBottomSheet(
+    AppGlassBottomSheet(
         show = isVisible,
         onDismissRequest = onDismiss,
         title = "成绩筛选类型",
         modifier = modifier
-    ) {
+    ) { innerPadding ->
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .navigationBarsPadding()
-                .padding(bottom = 16.dp)
+                .padding(top = innerPadding.calculateTopPadding(), bottom = 16.dp)
         ) {
             options.forEach { (type, label) ->
                 RadioButtonPreference(

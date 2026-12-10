@@ -1,24 +1,25 @@
 package com.snbc.eduhelper.ui.theme
 
 import android.app.Activity
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import com.snbc.eduhelper.data.repository.ScheduleRepository
 import com.snbc.eduhelper.model.ThemeMode
+import com.snbc.eduhelper.utils.WallpaperManager
 import top.yukonga.miuix.kmp.theme.ColorSchemeMode
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.theme.darkColorScheme
-import top.yukonga.miuix.kmp.theme.lightColorScheme
+import top.yukonga.miuix.kmp.theme.ThemeController
+import top.yukonga.miuix.kmp.theme.ThemePaletteStyle
 
 @Immutable
 data class CourseColorStyle(
@@ -107,11 +108,13 @@ object AppThemeState {
 
     @Composable
     fun colorSchemeMode(): ColorSchemeMode {
-        val themeMode by ScheduleRepository.getInstance().themeModeFlow.collectAsState()
+        val repository = ScheduleRepository.getInstance()
+        val themeMode by repository.themeModeFlow.collectAsState()
+        val dynamicColor by repository.dynamicColorEnabledFlow.collectAsState()
         return when (themeMode) {
-            ThemeMode.FOLLOW_SYSTEM -> ColorSchemeMode.System
-            ThemeMode.LIGHT -> ColorSchemeMode.Light
-            ThemeMode.DARK -> ColorSchemeMode.Dark
+            ThemeMode.FOLLOW_SYSTEM -> if (dynamicColor) ColorSchemeMode.MonetSystem else ColorSchemeMode.System
+            ThemeMode.LIGHT -> if (dynamicColor) ColorSchemeMode.MonetLight else ColorSchemeMode.Light
+            ThemeMode.DARK -> if (dynamicColor) ColorSchemeMode.MonetDark else ColorSchemeMode.Dark
         }
     }
 }
@@ -121,7 +124,26 @@ fun AppTheme(
     content: @Composable () -> Unit
 ) {
     val isDark = AppThemeState.isDarkTheme()
+    val colorSchemeMode = AppThemeState.colorSchemeMode()
+    val repository = remember { ScheduleRepository.getInstance() }
+    val hasCustomBackground by repository.hasCustomBackgroundFlow.collectAsState()
+    val backgroundTimestamp by repository.backgroundTimestampFlow.collectAsState()
+    val dynamicColorEnabled by repository.dynamicColorEnabledFlow.collectAsState()
+    val context = LocalContext.current
     val view = LocalView.current
+
+    val wallpaperSeedColor by produceState<Color?>(
+        initialValue = null,
+        hasCustomBackground,
+        backgroundTimestamp,
+        dynamicColorEnabled,
+    ) {
+        value = if (dynamicColorEnabled && hasCustomBackground) {
+            WallpaperManager.extractSeedColor(context)
+        } else {
+            null
+        }
+    }
 
     if (!view.isInEditMode) {
         SideEffect {
@@ -134,24 +156,16 @@ fun AppTheme(
         }
     }
 
-    val targetColors = if (isDark) darkColorScheme() else lightColorScheme()
-    val animSpec = spring<Color>(
-        dampingRatio = Spring.DampingRatioNoBouncy,
-        stiffness = Spring.StiffnessMediumLow
-    )
-
-    val animatedColors = targetColors.copy(
-        primary = animateColorAsState(targetColors.primary, animSpec, label = "primary").value,
-        onPrimary = animateColorAsState(targetColors.onPrimary, animSpec, label = "onPrimary").value,
-        surface = animateColorAsState(targetColors.surface, animSpec, label = "surface").value,
-        onSurface = animateColorAsState(targetColors.onSurface, animSpec, label = "onSurface").value,
-        background = animateColorAsState(targetColors.background, animSpec, label = "background").value,
-        onBackground = animateColorAsState(targetColors.onBackground, animSpec, label = "onBackground").value,
-        disabledPrimaryButton = animateColorAsState(targetColors.disabledPrimaryButton, animSpec, label = "disabledPrimaryButton").value
-    )
+    val controller = remember(colorSchemeMode, wallpaperSeedColor) {
+        ThemeController(
+            colorSchemeMode = colorSchemeMode,
+            keyColor = wallpaperSeedColor,
+            paletteStyle = ThemePaletteStyle.TonalSpot,
+        )
+    }
 
     MiuixTheme(
-        colors = animatedColors,
-        content = content
+        controller = controller,
+        content = content,
     )
 }

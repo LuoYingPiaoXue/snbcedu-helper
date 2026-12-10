@@ -1,11 +1,10 @@
 package com.snbc.eduhelper.ui.common
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -20,6 +19,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.glass.GlassCard
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -48,11 +48,10 @@ fun SheetFormGroup(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .background(MiuixTheme.colorScheme.secondaryVariant, AppTokens.TileShape)
-            .padding(horizontal = 14.dp, vertical = 4.dp),
+    GlassCard(
+        modifier = modifier.fillMaxWidth(),
+        cornerRadius = AppTokens.TileCornerRadius,
+        insideMargin = PaddingValues(horizontal = 14.dp, vertical = 4.dp),
         content = content
     )
 }

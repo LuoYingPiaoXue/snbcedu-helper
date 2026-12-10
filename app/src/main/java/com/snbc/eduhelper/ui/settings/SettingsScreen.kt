@@ -62,7 +62,6 @@ fun SettingsScreen(
                         lastSyncTime = state.lastSyncTime,
                         onLoginClick = viewModel::showLoginDialog,
                         onReSyncClick = viewModel::reSync,
-                        onLogoutClick = viewModel::logout,
                         onCardClick = viewModel::showProfileDialog,
                         modifier = Modifier.padding(top = 4.dp)
                     )

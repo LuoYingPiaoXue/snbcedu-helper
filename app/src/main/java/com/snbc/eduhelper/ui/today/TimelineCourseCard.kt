@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -105,10 +104,14 @@ fun TimelineCourseCard(
                     MetaLine(
                         icon = MiuixIcons.Symbol.Location,
                         text = course.room.ifBlank { "未安排教室" },
-                        modifier = Modifier.weight(1f, fill = false).padding(end = 12.dp)
+                        modifier = Modifier.weight(1.4f, fill = false).padding(end = 12.dp)
                     )
                     if (course.teacher.isNotBlank()) {
-                        MetaLine(icon = MiuixIcons.Symbol.Contacts, text = course.teacher)
+                        MetaLine(
+                            icon = MiuixIcons.Symbol.Contacts,
+                            text = course.teacher,
+                            modifier = Modifier.weight(1f, fill = false)
+                        )
                     }
                 }
             }

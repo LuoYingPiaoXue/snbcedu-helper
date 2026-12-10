@@ -21,15 +21,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
-import com.snbc.eduhelper.ui.common.SheetLead
 import com.snbc.eduhelper.data.network.SemesterFormatter
 import com.snbc.eduhelper.data.network.SemesterOption
+import com.snbc.eduhelper.ui.common.AppGlassActionButton
+import com.snbc.eduhelper.ui.common.AppGlassBottomSheet
 import com.snbc.eduhelper.ui.common.AppTextField
+import com.snbc.eduhelper.ui.common.SheetLead
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
 import top.yukonga.miuix.kmp.preference.RadioButtonPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.window.WindowBottomSheet
 
 /**
  * Picks the semester the timetable follows, from the ones the edu system offers, or by typing its
@@ -63,18 +64,18 @@ fun SemesterSelectionBottomSheet(
         defaultPresets
     }
 
-    WindowBottomSheet(
+    AppGlassBottomSheet(
         show = isVisible,
         onDismissRequest = onDismiss,
         title = "当前学期设置",
         modifier = modifier
-    ) {
+    ) { innerPadding ->
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .navigationBarsPadding()
                 .verticalScroll(rememberScrollState())
-                .padding(bottom = 16.dp)
+                .padding(top = innerPadding.calculateTopPadding(), bottom = 16.dp)
         ) {
             SheetLead(
                 text = if (availableSemesters.isNotEmpty()) "已自动同步教务系统可选学期，点击即可切换" else "选择快速预设学期，或自定义输入学期名称",
@@ -122,13 +123,14 @@ fun SemesterSelectionBottomSheet(
 
                 Spacer(modifier = Modifier.width(8.dp))
 
-                TextButton(
+                AppGlassActionButton(
                     text = "保存",
                     onClick = {
                         val name = customInput.trim()
                         if (name.isNotBlank()) onSelectSemester(name)
                     },
-                    enabled = customInput.isNotBlank()
+                    enabled = customInput.isNotBlank(),
+                    role = GlassDialogButtonRole.Primary,
                 )
             }
         }

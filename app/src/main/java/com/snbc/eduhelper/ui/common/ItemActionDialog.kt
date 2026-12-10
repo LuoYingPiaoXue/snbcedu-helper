@@ -15,22 +15,20 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import top.yukonga.miuix.kmp.basic.Button
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.glass.GlassDialogButton
+import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Delete
 import top.yukonga.miuix.kmp.icon.symbol.Edit
 import top.yukonga.miuix.kmp.symbol.VariableSymbol
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
+import top.yukonga.miuix.kmp.theme.LocalContentColor
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.window.WindowDialog
 
 /** What the dialog says while it is up. */
 private data class ActionDialogContent(
@@ -76,7 +74,7 @@ fun ItemActionDialog(
     val currentOnEdit by rememberUpdatedState(onEdit)
     val currentOnDelete by rememberUpdatedState(onDelete)
 
-    WindowDialog(
+    AppGlassDialog(
         show = show,
         title = shown.title,
         onDismissRequest = onDismiss
@@ -109,20 +107,20 @@ fun ItemActionDialog(
             ActionButton(
                 icon = MiuixIcons.Symbol.Edit,
                 label = shown.editLabel,
-                contentColor = MiuixTheme.colorScheme.onBackground,
+                role = GlassDialogButtonRole.Normal,
                 onClick = { currentOnEdit() }
             )
             Spacer(modifier = Modifier.height(8.dp))
             ActionButton(
                 icon = MiuixIcons.Symbol.Delete,
                 label = shown.deleteLabel,
-                contentColor = MiuixTheme.colorScheme.error,
+                role = GlassDialogButtonRole.Destructive,
                 onClick = { currentOnDelete() }
             )
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            TextButton(
+            AppGlassActionButton(
                 text = "取消",
                 onClick = onDismiss,
                 modifier = Modifier.fillMaxWidth()
@@ -135,21 +133,22 @@ fun ItemActionDialog(
 private fun ActionButton(
     icon: VariableSymbol,
     label: String,
-    contentColor: Color,
+    role: GlassDialogButtonRole,
     onClick: () -> Unit
 ) {
-    Button(
+    GlassDialogButton(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
-        colors = ButtonDefaults.buttonColors(contentColor = contentColor)
+        role = role
     ) {
+        val tint = LocalContentColor.current
         Icon(
             painter = rememberSymbolPainter(icon),
             contentDescription = null,
             modifier = Modifier.size(22.dp),
-            tint = contentColor
+            tint = tint
         )
         Spacer(modifier = Modifier.width(10.dp))
-        Text(text = label, color = contentColor)
+        Text(text = label, style = MiuixTheme.textStyles.button, color = tint)
     }
 }

@@ -24,14 +24,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.snbc.eduhelper.model.CourseItem
 import com.snbc.eduhelper.model.TimeSection
+import com.snbc.eduhelper.ui.common.AppGlassDialog
+import com.snbc.eduhelper.ui.common.AppGlassDialogButtons
 import com.snbc.eduhelper.ui.common.AppTokens
 import com.snbc.eduhelper.ui.common.SheetFormGroup
 import com.snbc.eduhelper.ui.theme.CoursePalette
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.window.WindowDialog
 
 private val WEEKDAY_NAMES = listOf("", "周一", "周二", "周三", "周四", "周五", "周六", "周日")
 
@@ -57,7 +56,7 @@ fun RescheduleConfirmDialog(
     val shown = lastRequest
     val show = request != null && request.isChanged
 
-    WindowDialog(
+    AppGlassDialog(
         show = show,
         title = "确认调课",
         onDismissRequest = onCancel,
@@ -145,23 +144,11 @@ fun RescheduleConfirmDialog(
 
                 Spacer(modifier = Modifier.height(20.dp))
 
-                // Action Buttons
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    TextButton(
-                        text = "取消",
-                        onClick = onCancel,
-                        modifier = Modifier.weight(1f)
-                    )
-                    TextButton(
-                        text = "确认调整",
-                        onClick = onConfirm,
-                        modifier = Modifier.weight(1f),
-                        colors = ButtonDefaults.textButtonColorsPrimary()
-                    )
-                }
+                AppGlassDialogButtons(
+                    confirmText = "确认调整",
+                    onCancel = onCancel,
+                    onConfirm = onConfirm,
+                )
             }
         }
     }

@@ -20,16 +20,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.snbc.eduhelper.model.EventType
 import com.snbc.eduhelper.model.ScheduleEvent
-import com.snbc.eduhelper.ui.common.AppTextField
 import com.snbc.eduhelper.ui.common.AppDatePickerDialog
+import com.snbc.eduhelper.ui.common.AppGlassActionButton
+import com.snbc.eduhelper.ui.common.AppGlassBottomSheet
+import com.snbc.eduhelper.ui.common.AppTextField
 import com.snbc.eduhelper.ui.common.AppTimePickerDialog
 import com.snbc.eduhelper.ui.common.SheetFormGroup
 import com.snbc.eduhelper.ui.common.SheetFormLabel
 import com.snbc.eduhelper.ui.common.SheetPickerRow
-import top.yukonga.miuix.kmp.basic.Button
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.window.WindowBottomSheet
+import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.temporal.ChronoUnit
@@ -79,13 +78,18 @@ fun EventEditBottomSheet(
         }
     }
 
-    WindowBottomSheet(show = isVisible, onDismissRequest = onDismiss, title = if (event != null) "编辑日程事件" else "添加日程事件", modifier = modifier) {
+    AppGlassBottomSheet(
+        show = isVisible,
+        onDismissRequest = onDismiss,
+        title = if (event != null) "编辑日程事件" else "添加日程事件",
+        modifier = modifier
+    ) { innerPadding ->
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .navigationBarsPadding()
                 .verticalScroll(rememberScrollState())
-                .padding(bottom = 24.dp)
+                .padding(top = innerPadding.calculateTopPadding(), bottom = 24.dp)
         ) {
             AppTextField(
                 value = title,
@@ -151,17 +155,16 @@ fun EventEditBottomSheet(
 
             Spacer(modifier = Modifier.height(24.dp))
 
-            Button(
+            AppGlassActionButton(
+                text = if (event != null) "保存修改" else "添加日程",
                 onClick = {
                     val timeStr = formatDisplayTime(startTime)
                     onSave(title, location, timeStr, durationMinutes, selectedType, note.ifBlank { null }, selectedDate.toString())
                 },
                 enabled = title.isNotBlank(),
+                role = GlassDialogButtonRole.Primary,
                 modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.buttonColorsPrimary()
-            ) {
-                Text(text = if (event != null) "保存修改" else "添加日程")
-            }
+            )
         }
     }
 

@@ -16,7 +16,6 @@ import com.snbc.eduhelper.model.CourseItem
 import com.snbc.eduhelper.model.ScheduleEvent
 import com.snbc.eduhelper.ui.common.AppPage
 import com.snbc.eduhelper.ui.common.ItemActionDialog
-import com.snbc.eduhelper.ui.common.PageFab
 import com.snbc.eduhelper.ui.common.isScrolledBack
 import com.snbc.eduhelper.ui.common.pageScroll
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
@@ -113,9 +112,6 @@ fun TodayScreen(
             },
             onDismiss = viewModel::dismissEventActionMenu
         )
-
-        // Floating Action Button for adding Schedule Events
-        PageFab(onClick = viewModel::showAddEventSheet, contentDescription = "添加日程")
     }
 }
 

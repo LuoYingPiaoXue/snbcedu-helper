@@ -25,6 +25,7 @@ import java.util.Locale
 @Immutable
 data class SettingsUiState(
     val themeMode: ThemeMode = ThemeMode.FOLLOW_SYSTEM,
+    val dynamicColorEnabled: Boolean = true,
     val hasCustomBackground: Boolean = false,
     val backgroundDimAlpha: Float = 0.35f,
     val backgroundBlurRadius: Float = 0f,
@@ -67,6 +68,7 @@ private data class AccountThemeState(
     val studentProfile: StudentProfile?,
     val syncTime: Long,
     val themeMode: ThemeMode,
+    val dynamicColorEnabled: Boolean,
     val showNonCurrent: Boolean,
     val hasCustomBg: Boolean,
     val bgDimAlpha: Float,
@@ -100,6 +102,7 @@ class SettingsViewModel : ViewModel() {
                 repository.studentProfileFlow,
                 repository.lastSyncTimeFlow,
                 repository.themeModeFlow,
+                repository.dynamicColorEnabledFlow,
                 repository.showNonCurrentWeekCoursesFlow,
                 repository.hasCustomBackgroundFlow,
                 repository.backgroundDimAlphaFlow,
@@ -112,12 +115,13 @@ class SettingsViewModel : ViewModel() {
                     studentProfile = args[1] as StudentProfile?,
                     syncTime = args[2] as Long,
                     themeMode = args[3] as ThemeMode,
-                    showNonCurrent = args[4] as Boolean,
-                    hasCustomBg = args[5] as Boolean,
-                    bgDimAlpha = args[6] as Float,
-                    bgBlurRadius = args[7] as Float,
-                    bgTimestamp = args[8] as Long,
-                    todoAutoClearDuration = args[9] as TodoAutoClearDuration
+                    dynamicColorEnabled = args[4] as Boolean,
+                    showNonCurrent = args[5] as Boolean,
+                    hasCustomBg = args[6] as Boolean,
+                    bgDimAlpha = args[7] as Float,
+                    bgBlurRadius = args[8] as Float,
+                    bgTimestamp = args[9] as Long,
+                    todoAutoClearDuration = args[10] as TodoAutoClearDuration
                 )
             }
 
@@ -162,6 +166,7 @@ class SettingsViewModel : ViewModel() {
                         studentProfile = at.studentProfile,
                         lastSyncTime = formattedTime,
                         themeMode = at.themeMode,
+                        dynamicColorEnabled = at.dynamicColorEnabled,
                         showNonCurrentWeekCourses = at.showNonCurrent,
                         hasCustomBackground = at.hasCustomBg,
                         backgroundDimAlpha = at.bgDimAlpha,
@@ -226,6 +231,8 @@ class SettingsViewModel : ViewModel() {
     }
 
     fun setThemeMode(mode: ThemeMode) { repository.setThemeMode(mode) }
+
+    fun setDynamicColorEnabled(enabled: Boolean) { repository.setDynamicColorEnabled(enabled) }
 
     fun showTodoAutoClearDialog() { _uiState.update { it.copy(isTodoAutoClearDialogVisible = true) } }
     fun hideTodoAutoClearDialog() { _uiState.update { it.copy(isTodoAutoClearDialogVisible = false) } }
