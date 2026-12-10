@@ -60,9 +60,10 @@ fun LiquidGlassCapsule(
 
     // A tint meant for a light surface loses its legibility on a dark card, so it is brought
     // towards the foreground there.
+    val accentText = if (MiuixTheme.isDynamicColor) primary else MiuixTheme.colorScheme.onTertiaryContainer
     val textColor = when {
         tint != Color.Unspecified -> if (isDark) lerp(tint, Color.White, 0.40f) else tint
-        isHighlight -> MiuixTheme.colorScheme.onTertiaryContainer
+        isHighlight -> accentText
         else -> MiuixTheme.colorScheme.onSurfaceVariantSummary
     }
 

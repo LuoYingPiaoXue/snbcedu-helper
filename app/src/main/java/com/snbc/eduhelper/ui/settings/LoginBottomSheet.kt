@@ -1,10 +1,8 @@
 package com.snbc.eduhelper.ui.settings
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -28,15 +26,16 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
-import com.snbc.eduhelper.ui.common.SheetLead
+import com.snbc.eduhelper.ui.common.AppGlassBottomSheet
+import com.snbc.eduhelper.ui.common.AppGlassDialogButtons
 import com.snbc.eduhelper.ui.common.AppTextField
 import com.snbc.eduhelper.ui.common.AppTokens
 import com.snbc.eduhelper.ui.common.LiquidGlassButton
 import com.snbc.eduhelper.ui.common.LiquidGlassButtonStyle
+import com.snbc.eduhelper.ui.common.SheetLead
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.window.WindowBottomSheet
 
 @Composable
 fun LoginBottomSheet(
@@ -53,18 +52,18 @@ fun LoginBottomSheet(
     var isPasswordVisible by remember { mutableStateOf(false) }
     val focusManager = LocalFocusManager.current
 
-    WindowBottomSheet(
+    AppGlassBottomSheet(
         show = isVisible,
         onDismissRequest = { if (!isLoading) onDismiss() },
         title = "绑定教务系统",
         allowDismiss = !isLoading,
         modifier = modifier
-    ) {
+    ) { innerPadding ->
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .navigationBarsPadding()
-                .padding(bottom = 24.dp)
+                .padding(top = innerPadding.calculateTopPadding(), bottom = 24.dp)
         ) {
             SheetLead(text = "登录强智教务系统，一键同步课表与学期课程")
 
@@ -139,31 +138,17 @@ fun LoginBottomSheet(
             Spacer(modifier = Modifier.height(20.dp))
 
             // Action buttons
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                LiquidGlassButton(
-                    text = "取消",
-                    onClick = onDismiss,
-                    enabled = !isLoading,
-                    style = LiquidGlassButtonStyle.Secondary,
-                    contentPadding = PaddingValues(vertical = 12.dp),
-                    modifier = Modifier.weight(1f)
-                )
-
-                LiquidGlassButton(
-                    text = if (isLoading) "正在登录同步..." else "登录并同步课表",
-                    onClick = {
-                        focusManager.clearFocus()
-                        onLogin(username.trim(), password)
-                    },
-                    enabled = !isLoading && username.isNotBlank() && password.isNotBlank(),
-                    style = LiquidGlassButtonStyle.Primary,
-                    contentPadding = PaddingValues(vertical = 12.dp),
-                    modifier = Modifier.weight(2f)
-                )
-            }
+            AppGlassDialogButtons(
+                confirmText = if (isLoading) "正在登录同步..." else "登录并同步课表",
+                onCancel = onDismiss,
+                onConfirm = {
+                    focusManager.clearFocus()
+                    onLogin(username.trim(), password)
+                },
+                cancelEnabled = !isLoading,
+                confirmEnabled = !isLoading && username.isNotBlank() && password.isNotBlank(),
+                confirmWeight = 2f,
+            )
         }
     }
 }

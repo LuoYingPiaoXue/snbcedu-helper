@@ -25,10 +25,14 @@ import top.yukonga.miuix.kmp.material.GlassMaterials
 import top.yukonga.miuix.kmp.material.GlassShadow
 import top.yukonga.miuix.kmp.material.GlassShadows
 import top.yukonga.miuix.kmp.material.GlassShape
+import top.yukonga.miuix.kmp.squircle.squircleSurface
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /** Layer beneath the page content that glass surfaces sample. */
 val LocalLiquidBackdrop = compositionLocalOf<Backdrop?> { null }
+
+/** Layer combining all pages, top bars, and bottom dock, sampled by root-hosted sheets and dialogs. */
+val LocalOverlayBackdrop = compositionLocalOf<Backdrop?> { null }
 
 /**
  * Whether the page is laid over a wallpaper of the user's choosing rather than the theme's flat
@@ -49,8 +53,17 @@ val LocalOnWallpaper = compositionLocalOf { false }
 fun Modifier.liquidGlassCard(
     shape: Shape,
     blurRadius: Dp = GlassSurfaces.CardBlurRadius,
-    shadow: GlassShadow? = GlassShadows.Regular,
+    shadow: GlassShadow? = GlassShadows.Low,
 ): Modifier {
+    if (!LocalOnWallpaper.current) {
+        val fillColor = MiuixTheme.colorScheme.surfaceContainer
+        val radius = shape.squircleRadiusOrNull()
+        return if (radius != null) {
+            squircleSurface(color = fillColor, cornerRadius = radius)
+        } else {
+            clip(shape).background(fillColor)
+        }
+    }
     val isDark = AppThemeState.isDarkTheme()
     return liquidGlass(
         backdrop = LocalLiquidBackdrop.current,
@@ -77,6 +90,14 @@ fun Modifier.liquidGlassControl(
     blurRadius: Dp = GlassSurfaces.ControlBlurRadius,
     shadow: GlassShadow? = null,
 ): Modifier {
+    if (!LocalOnWallpaper.current) {
+        val radius = shape.squircleRadiusOrNull()
+        return if (radius != null) {
+            squircleSurface(color = tint, cornerRadius = radius)
+        } else {
+            clip(shape).background(tint)
+        }
+    }
     val isDark = AppThemeState.isDarkTheme()
     return liquidGlass(
         backdrop = LocalLiquidBackdrop.current,
@@ -118,6 +139,14 @@ private fun Modifier.liquidGlass(
         fallback = Modifier.clip(shape).background(fallbackColor),
     )
     .clip(shape)
+
+/** Miuix squircle corner radius for shared app token shapes. */
+private fun Shape.squircleRadiusOrNull(): Dp? = when (this) {
+    AppTokens.CardShape -> AppTokens.CardCornerRadius
+    AppTokens.TileShape -> AppTokens.TileCornerRadius
+    AppTokens.ControlShape -> AppTokens.ControlCornerRadius
+    else -> null
+}
 
 /** Miuix silhouette for a Compose corner shape; a circle stays fully rounded. */
 private fun Shape.toGlassShape(): GlassShape = when {

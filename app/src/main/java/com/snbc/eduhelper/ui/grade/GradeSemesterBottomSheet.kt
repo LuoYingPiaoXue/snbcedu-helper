@@ -13,10 +13,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.snbc.eduhelper.data.model.SemesterItem
+import com.snbc.eduhelper.ui.common.AppGlassBottomSheet
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.preference.RadioButtonPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.window.WindowBottomSheet
 
 /** Picks the semester whose grades are listed, or all of them at once. */
 @Composable
@@ -28,18 +28,18 @@ fun GradeSemesterBottomSheet(
     onSelectSemester: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    WindowBottomSheet(
+    AppGlassBottomSheet(
         show = isVisible,
         onDismissRequest = onDismiss,
         title = "选择查询学期",
         modifier = modifier
-    ) {
+    ) { innerPadding ->
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .navigationBarsPadding()
                 .verticalScroll(rememberScrollState())
-                .padding(bottom = 16.dp)
+                .padding(top = innerPadding.calculateTopPadding(), bottom = 16.dp)
         ) {
             Text(
                 text = "可选择单学期成绩或历年全部成绩",

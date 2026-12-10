@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -15,14 +17,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.snbc.eduhelper.ui.common.SheetLead
 import com.snbc.eduhelper.data.AcademicTermManager
 import com.snbc.eduhelper.data.TermStatus
+import com.snbc.eduhelper.ui.common.AppGlassBottomSheet
+import com.snbc.eduhelper.ui.common.AppGlassDialogButtons
+import com.snbc.eduhelper.ui.common.MiuixDateWheelPicker
+import com.snbc.eduhelper.ui.common.SheetLead
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.window.WindowBottomSheet
 import java.time.LocalDate
 
 /** Sets the first day of the term, from which the timetable counts its weeks. */
@@ -77,17 +79,18 @@ fun StartDatePickerBottomSheet(
         is TermStatus.AfterTerm -> "学期已结束 · 已结课 ${calculatedStatus.daysPassed} 天"
     }
 
-    WindowBottomSheet(
+    AppGlassBottomSheet(
         show = isVisible,
         onDismissRequest = onDismiss,
         title = "开学日期设置",
         modifier = modifier
-    ) {
+    ) { innerPadding ->
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .navigationBarsPadding()
-                .padding(bottom = 24.dp)
+                .verticalScroll(rememberScrollState())
+                .padding(top = innerPadding.calculateTopPadding(), bottom = 24.dp)
         ) {
             SheetLead(
                 text = "以此日期自动计算当前学期周次（建议设置为开学第一周的周一）",
@@ -102,33 +105,17 @@ fun StartDatePickerBottomSheet(
 
             Spacer(modifier = Modifier.height(14.dp))
 
-            // Year / Month / Day Controls
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                NumberSelectorField(
-                    label = "年份",
-                    value = "$selectedYear 年",
-                    onMinus = { if (selectedYear > 2024) selectedYear-- },
-                    onPlus = { if (selectedYear < 2030) selectedYear++ },
-                    modifier = Modifier.weight(1.2f)
-                )
-                NumberSelectorField(
-                    label = "月份",
-                    value = "$selectedMonth 月",
-                    onMinus = { if (selectedMonth > 1) selectedMonth-- },
-                    onPlus = { if (selectedMonth < 12) selectedMonth++ },
-                    modifier = Modifier.weight(1f)
-                )
-                NumberSelectorField(
-                    label = "日期",
-                    value = "$validDay 日",
-                    onMinus = { if (validDay > 1) selectedDay = validDay - 1 },
-                    onPlus = { if (validDay < daysInMonth) selectedDay = validDay + 1 },
-                    modifier = Modifier.weight(1f)
-                )
-            }
+            MiuixDateWheelPicker(
+                year = selectedYear,
+                month = selectedMonth,
+                day = validDay,
+                yearRange = 2024..2030,
+                onDateChange = { y, m, d ->
+                    selectedYear = y
+                    selectedMonth = m
+                    selectedDay = d
+                },
+            )
 
             Spacer(modifier = Modifier.height(16.dp))
 
@@ -178,23 +165,12 @@ fun StartDatePickerBottomSheet(
 
             Spacer(modifier = Modifier.height(24.dp))
 
-            // Action buttons
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                TextButton(
-                    text = "取消",
-                    onClick = onDismiss,
-                    modifier = Modifier.weight(1f)
-                )
-                TextButton(
-                    text = "确认修改",
-                    onClick = { onSelectStartDate(chosenDate.toString()) },
-                    modifier = Modifier.weight(2f),
-                    colors = ButtonDefaults.textButtonColorsPrimary()
-                )
-            }
+            AppGlassDialogButtons(
+                confirmText = "确认修改",
+                onCancel = onDismiss,
+                onConfirm = { onSelectStartDate(chosenDate.toString()) },
+                confirmWeight = 2f,
+            )
         }
     }
 }

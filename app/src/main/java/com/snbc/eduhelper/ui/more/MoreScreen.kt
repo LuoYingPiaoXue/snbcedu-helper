@@ -1,7 +1,10 @@
 package com.snbc.eduhelper.ui.more
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -30,6 +33,7 @@ import com.snbc.eduhelper.ui.common.AppIcons
 import com.snbc.eduhelper.ui.common.AppPage
 import com.snbc.eduhelper.ui.common.AppTokens
 import com.snbc.eduhelper.ui.common.LiquidGlassCard
+import com.snbc.eduhelper.ui.common.LiquidGlassCapsule
 import com.snbc.eduhelper.ui.common.isScrolledBack
 import com.snbc.eduhelper.ui.common.liquidGlassControl
 import com.snbc.eduhelper.ui.common.pageScroll
@@ -80,6 +84,7 @@ fun MoreScreen(
                         tint = MiuixTheme.colorScheme.primary,
                         title = "成绩查询",
                         summary = "单学期与历年成绩切换，学分及及格分析",
+                        tags = listOf("历年成绩", "学分统计", "筛选对比"),
                         onClick = {
                             open()
                             onNavigateToGrade()
@@ -94,12 +99,40 @@ fun MoreScreen(
                         tint = Color(0xFF10B981),
                         title = "宿舍电费查询",
                         summary = "电表余额、用电量与开关闸状态速查，支持房间号绑定与欠费告警",
+                        tags = listOf("实时余额", "双账户详情", "快捷查询"),
                         onClick = {
                             open()
                             onNavigateToElectricity()
                         },
                         modifier = Modifier.padding(top = 12.dp)
                     )
+                }
+
+                item(key = "notice") {
+                    LiquidGlassCard(
+                        shape = AppTokens.TileShape,
+                        elevation = 0.dp,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = AppTokens.PageMargin)
+                            .padding(top = 14.dp)
+                    ) {
+                        Column(modifier = Modifier.padding(AppTokens.CardPadding)) {
+                            Text(
+                                text = "本地直连服务说明",
+                                fontSize = MiuixTheme.textStyles.body2.fontSize,
+                                fontWeight = FontWeight.Medium,
+                                color = MiuixTheme.colorScheme.primary
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = "成绩与宿舍电费数据均由本机直接向校方官方接口请求获取，不会经过第三方服务器中转。",
+                                fontSize = MiuixTheme.textStyles.body2.fontSize,
+                                lineHeight = 20.sp,
+                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -111,12 +144,14 @@ fun MoreScreen(
  *
  * @param tint Colour of the icon, on a glass tile of the same colour.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun FeatureCard(
     iconPainter: Painter,
     tint: Color,
     title: String,
     summary: String,
+    tags: List<String>,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -168,6 +203,22 @@ private fun FeatureCard(
                     lineHeight = 20.sp,
                     color = colors.onSurfaceVariantSummary
                 )
+                if (tags.isNotEmpty()) {
+                    Spacer(modifier = Modifier.height(10.dp))
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        tags.forEach { tag ->
+                            LiquidGlassCapsule(
+                                text = tag,
+                                isHighlight = false,
+                                fontSize = 11.sp,
+                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 3.dp)
+                            )
+                        }
+                    }
+                }
             }
 
             Spacer(modifier = Modifier.width(8.dp))

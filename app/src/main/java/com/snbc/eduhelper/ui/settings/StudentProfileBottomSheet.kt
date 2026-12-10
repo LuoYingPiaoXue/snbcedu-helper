@@ -1,9 +1,9 @@
 package com.snbc.eduhelper.ui.settings
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -12,26 +12,27 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.snbc.eduhelper.model.StudentProfile
-import com.snbc.eduhelper.ui.common.SheetFormGroup
-import com.snbc.eduhelper.ui.common.LiquidGlassButton
-import com.snbc.eduhelper.ui.common.LiquidGlassButtonStyle
+import com.snbc.eduhelper.ui.common.AppGlassActionButton
+import com.snbc.eduhelper.ui.common.AppGlassBottomSheet
 import com.snbc.eduhelper.ui.common.LiquidGlassCapsule
-import com.snbc.eduhelper.ui.common.liquidGlassControl
+import com.snbc.eduhelper.ui.common.SheetFormGroup
 import com.snbc.eduhelper.ui.theme.AppThemeState
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Contacts
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.window.WindowBottomSheet
 
 /** The student behind the account, as the edu system has them. */
 @Composable
@@ -48,17 +49,18 @@ fun StudentProfileBottomSheet(
     val isDark = AppThemeState.isDarkTheme()
     val colors = MiuixTheme.colorScheme
 
-    WindowBottomSheet(
+    AppGlassBottomSheet(
         show = isVisible,
         onDismissRequest = onDismiss,
         title = "学生个人档案",
         modifier = modifier
-    ) {
+    ) { innerPadding ->
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .navigationBarsPadding()
-                .padding(top = 8.dp, bottom = 24.dp)
+                .verticalScroll(rememberScrollState())
+                .padding(top = innerPadding.calculateTopPadding() + 8.dp, bottom = 24.dp)
         ) {
             val name = profile?.name?.trim()?.ifBlank { null } ?: "教务学生"
             val studentId = profile?.studentId?.trim()?.ifBlank { null } ?: account.orEmpty()
@@ -77,9 +79,9 @@ fun StudentProfileBottomSheet(
                 Box(
                     modifier = Modifier
                         .size(56.dp)
-                        .liquidGlassControl(
+                        .background(
+                            color = colors.primary.copy(alpha = if (isDark) 0.25f else 0.12f),
                             shape = CircleShape,
-                            tint = colors.primary.copy(alpha = if (isDark) 0.28f else 0.14f)
                         ),
                     contentAlignment = Alignment.Center
                 ) {
@@ -137,25 +139,23 @@ fun StudentProfileBottomSheet(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                LiquidGlassButton(
+                AppGlassActionButton(
                     text = "退出登录",
                     onClick = {
                         onDismiss()
                         onLogout()
                     },
-                    style = LiquidGlassButtonStyle.Destructive,
-                    contentPadding = PaddingValues(vertical = 12.dp),
+                    role = GlassDialogButtonRole.Destructive,
                     modifier = Modifier.weight(1f)
                 )
 
-                LiquidGlassButton(
+                AppGlassActionButton(
                     text = "重新同步",
                     onClick = {
                         onDismiss()
                         onReSync()
                     },
-                    style = LiquidGlassButtonStyle.Primary,
-                    contentPadding = PaddingValues(vertical = 12.dp),
+                    role = GlassDialogButtonRole.Primary,
                     modifier = Modifier.weight(1f)
                 )
             }

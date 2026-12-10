@@ -1,5 +1,6 @@
 package com.snbc.eduhelper.ui.schedule
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -16,7 +17,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.snbc.eduhelper.model.CourseItem
 import com.snbc.eduhelper.model.TimeSection
+import com.snbc.eduhelper.ui.theme.AppThemeState
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
+import top.yukonga.miuix.kmp.squircle.squircleSurface
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import java.time.LocalDate
 
@@ -108,22 +111,39 @@ fun ScheduleGridView(
             WEEKDAYS.forEachIndexed { index, day ->
                 val date = weekDates[index]
                 val isToday = date == today
-                Column(
+                val isDark = AppThemeState.isDarkTheme()
+                Box(
                     modifier = Modifier.weight(1f),
-                    horizontalAlignment = Alignment.CenterHorizontally
+                    contentAlignment = Alignment.Center
                 ) {
-                    BareText(
-                        text = day,
-                        color = if (isToday) colors.primary else colors.onSurface,
-                        fontSize = MiuixTheme.textStyles.body1.fontSize,
-                        fontWeight = if (isToday) FontWeight.Medium else FontWeight.Normal
-                    )
-                    BareText(
-                        text = "${date.dayOfMonth}",
-                        color = if (isToday) colors.primary else secondaryTextColor(),
-                        fontSize = MiuixTheme.textStyles.footnote1.fontSize,
-                        fontWeight = if (isToday) FontWeight.Medium else FontWeight.Normal
-                    )
+                    Column(
+                        modifier = Modifier
+                            .then(
+                                if (isToday) {
+                                    Modifier.squircleSurface(
+                                        color = colors.primary.copy(alpha = if (isDark) 0.24f else 0.12f),
+                                        cornerRadius = 10.dp
+                                    )
+                                } else {
+                                    Modifier
+                                }
+                            )
+                            .padding(horizontal = 8.dp, vertical = 3.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        BareText(
+                            text = day,
+                            color = if (isToday) colors.primary else colors.onSurface,
+                            fontSize = MiuixTheme.textStyles.body1.fontSize,
+                            fontWeight = if (isToday) FontWeight.Medium else FontWeight.Normal
+                        )
+                        BareText(
+                            text = "${date.dayOfMonth}",
+                            color = if (isToday) colors.primary else secondaryTextColor(),
+                            fontSize = MiuixTheme.textStyles.footnote1.fontSize,
+                            fontWeight = if (isToday) FontWeight.Medium else FontWeight.Normal
+                        )
+                    }
                 }
             }
         }

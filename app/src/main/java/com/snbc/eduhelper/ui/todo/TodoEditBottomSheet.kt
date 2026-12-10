@@ -22,17 +22,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.snbc.eduhelper.model.TodoItem
 import com.snbc.eduhelper.ui.common.AppDatePickerDialog
+import com.snbc.eduhelper.ui.common.AppGlassActionButton
+import com.snbc.eduhelper.ui.common.AppGlassBottomSheet
 import com.snbc.eduhelper.ui.common.AppTextField
 import com.snbc.eduhelper.ui.common.AppTimePickerDialog
 import com.snbc.eduhelper.ui.common.SheetFormGroup
 import com.snbc.eduhelper.ui.common.SheetFormLabel
 import com.snbc.eduhelper.ui.common.SheetPickerRow
-import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.window.WindowBottomSheet
 import java.time.LocalDate
 import java.time.LocalTime
 
@@ -72,18 +72,18 @@ fun TodoEditBottomSheet(
         }
     }
 
-    WindowBottomSheet(
+    AppGlassBottomSheet(
         show = isVisible,
         onDismissRequest = onDismiss,
         title = if (todo != null) "编辑待办事项" else "新增待办事项",
         modifier = modifier
-    ) {
+    ) { innerPadding ->
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .navigationBarsPadding()
                 .verticalScroll(rememberScrollState())
-                .padding(bottom = 24.dp)
+                .padding(top = innerPadding.calculateTopPadding(), bottom = 24.dp)
         ) {
             AppTextField(
                 value = title,
@@ -134,7 +134,8 @@ fun TodoEditBottomSheet(
 
             Spacer(modifier = Modifier.height(24.dp))
 
-            Button(
+            AppGlassActionButton(
+                text = if (todo != null) "保存修改" else "添加待办",
                 onClick = {
                     val finalDueDate = selectedDueDate?.let { d ->
                         if (selectedDueTime != null) "$d ${formatDisplayTime(selectedDueTime!!)}" else d.toString()
@@ -142,11 +143,9 @@ fun TodoEditBottomSheet(
                     onSave(title, finalDueDate)
                 },
                 enabled = title.isNotBlank(),
+                role = GlassDialogButtonRole.Primary,
                 modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.buttonColorsPrimary()
-            ) {
-                Text(text = if (todo != null) "保存修改" else "添加待办")
-            }
+            )
         }
     }
 

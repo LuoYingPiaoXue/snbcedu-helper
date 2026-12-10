@@ -1,7 +1,6 @@
 package com.snbc.eduhelper.ui.about
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,9 +16,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
@@ -35,9 +31,9 @@ import com.snbc.eduhelper.ui.common.pageScroll
 import com.snbc.eduhelper.ui.settings.SettingsDivider
 import com.snbc.eduhelper.ui.settings.SettingsGroup
 import com.snbc.eduhelper.ui.settings.SettingsItem
-import com.snbc.eduhelper.ui.theme.AppThemeState
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.squircle.squircleSurface
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -122,7 +118,6 @@ private fun AboutAppHero(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    val isDark = AppThemeState.isDarkTheme()
     val appIcon = remember(context) {
         try {
             context.packageManager.getApplicationIcon(context.packageName)
@@ -145,14 +140,10 @@ private fun AboutAppHero(
             Box(
                 modifier = Modifier
                     .size(76.dp)
-                    .shadow(
-                        elevation = 8.dp,
-                        shape = AppTokens.CardShape,
-                        spotColor = Color.Black.copy(alpha = if (isDark) 0.40f else 0.15f),
-                        ambientColor = Color.Black.copy(alpha = if (isDark) 0.20f else 0.08f)
-                    )
-                    .clip(AppTokens.CardShape)
-                    .background(Color.White),
+                    .squircleSurface(
+                        color = MiuixTheme.colorScheme.surfaceContainerHigh,
+                        cornerRadius = AppTokens.CardCornerRadius,
+                    ),
                 contentAlignment = Alignment.Center
             ) {
                 AsyncImage(

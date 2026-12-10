@@ -111,7 +111,7 @@ fun TimelineItemRow(
             Box(
                 modifier = Modifier
                     .width(1.5.dp)
-                    .weight(1f)
+                    .height(19.dp)
                     .background(if (isFirst) Color.Transparent else lineColor)
             )
             Box(

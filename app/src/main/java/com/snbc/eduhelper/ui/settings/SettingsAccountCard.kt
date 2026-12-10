@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -22,16 +23,20 @@ import com.snbc.eduhelper.model.StudentProfile
 import com.snbc.eduhelper.ui.common.AppSectionTitle
 import com.snbc.eduhelper.ui.common.AppTokens
 import com.snbc.eduhelper.ui.common.LiquidGlassButton
-import com.snbc.eduhelper.ui.common.LiquidGlassButtonStyle
 import com.snbc.eduhelper.ui.common.LiquidGlassCard
+import com.snbc.eduhelper.ui.common.LocalLiquidBackdrop
+import com.snbc.eduhelper.ui.common.LocalOnWallpaper
 import com.snbc.eduhelper.ui.common.liquidGlassControl
 import com.snbc.eduhelper.ui.theme.AppThemeState
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.glass.GlassIconButton
+import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Contacts
-import top.yukonga.miuix.kmp.icon.symbol.Remove1
+import top.yukonga.miuix.kmp.icon.symbol.Next
 import top.yukonga.miuix.kmp.icon.symbol.Reset
+import top.yukonga.miuix.kmp.symbol.SymbolWeights
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -45,7 +50,6 @@ fun SettingsAccountCard(
     lastSyncTime: String,
     onLoginClick: () -> Unit,
     onReSyncClick: () -> Unit,
-    onLogoutClick: () -> Unit,
     modifier: Modifier = Modifier,
     studentProfile: StudentProfile? = null,
     onCardClick: () -> Unit = onLoginClick
@@ -144,34 +148,39 @@ fun SettingsAccountCard(
                 }
 
                 if (isLoggedIn) {
-                    Column(
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                        horizontalAlignment = Alignment.End
+                    val onWallpaper = LocalOnWallpaper.current
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        LiquidGlassButton(
-                            text = "重新同步",
+                        GlassIconButton(
                             onClick = onReSyncClick,
-                            leadingIcon = {
-                                Icon(
-                                    painter = rememberSymbolPainter(MiuixIcons.Symbol.Reset),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(16.dp),
-                                    tint = colors.onTertiaryContainer
-                                )
-                            }
-                        )
-                        LiquidGlassButton(
-                            text = "退出",
-                            onClick = onLogoutClick,
-                            style = LiquidGlassButtonStyle.Secondary,
-                            leadingIcon = {
-                                Icon(
-                                    painter = rememberSymbolPainter(MiuixIcons.Symbol.Remove1),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(16.dp),
-                                    tint = colors.onSurface.copy(alpha = if (isDark) 0.92f else 0.85f)
-                                )
-                            }
+                            inheritTopBarMaterial = false,
+                            backdrop = if (onWallpaper) LocalLiquidBackdrop.current else null,
+                            size = 38.dp,
+                            fill = if (onWallpaper) {
+                                GlassTopAppBarDefaults.buttonFill()
+                            } else {
+                                colors.primary.copy(alpha = if (isDark) 0.24f else 0.12f)
+                            },
+                            stroke = if (onWallpaper) GlassTopAppBarDefaults.buttonStroke() else null,
+                            shadow = null,
+                        ) {
+                            Icon(
+                                painter = rememberSymbolPainter(MiuixIcons.Symbol.Reset),
+                                contentDescription = "重新同步",
+                                modifier = Modifier.size(18.dp),
+                                tint = colors.primary
+                            )
+                        }
+                        Icon(
+                            painter = rememberSymbolPainter(MiuixIcons.Symbol.Next, weight = SymbolWeights.Light),
+                            contentDescription = null,
+                            modifier = Modifier
+                                .size(width = 10.dp, height = 16.dp)
+                                .wrapContentSize(unbounded = true)
+                                .size(width = 12.dp, height = 32.dp),
+                            tint = colors.onSurfaceVariantActions
                         )
                     }
                 } else {

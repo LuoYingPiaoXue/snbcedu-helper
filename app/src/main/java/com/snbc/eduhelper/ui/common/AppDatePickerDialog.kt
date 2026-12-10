@@ -1,65 +1,170 @@
 package com.snbc.eduhelper.ui.common
 
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
-import java.time.Instant
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import top.yukonga.miuix.kmp.basic.NumberPicker
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 import java.time.LocalDate
-import java.time.ZoneOffset
+
+/** Miuix [NumberPicker]-backed year/month/day wheel picker shared across date sheets. */
+@Composable
+fun MiuixDateWheelPicker(
+    year: Int,
+    month: Int,
+    day: Int,
+    onDateChange: (year: Int, month: Int, day: Int) -> Unit,
+    modifier: Modifier = Modifier,
+    yearRange: IntRange = 2020..2035,
+    visibleItemCount: Int = 3,
+) {
+    val safeYear = year.coerceIn(yearRange)
+    val safeMonth = month.coerceIn(1, 12)
+    val maxDay = remember(safeYear, safeMonth) {
+        LocalDate.of(safeYear, safeMonth, 1).lengthOfMonth()
+    }
+    val safeDay = day.coerceIn(1, maxDay)
+
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        NumberPicker(
+            value = safeYear,
+            onValueChange = { newYear ->
+                val newMaxDay = LocalDate.of(newYear, safeMonth, 1).lengthOfMonth()
+                onDateChange(newYear, safeMonth, safeDay.coerceAtMost(newMaxDay))
+            },
+            range = yearRange,
+            label = { "${it}年" },
+            visibleItemCount = visibleItemCount,
+            modifier = Modifier.weight(1.25f),
+        )
+        NumberPicker(
+            value = safeMonth,
+            onValueChange = { newMonth ->
+                val newMaxDay = LocalDate.of(safeYear, newMonth, 1).lengthOfMonth()
+                onDateChange(safeYear, newMonth, safeDay.coerceAtMost(newMaxDay))
+            },
+            range = 1..12,
+            label = { "${it}月" },
+            visibleItemCount = visibleItemCount,
+            wrapAround = true,
+            modifier = Modifier.weight(1f),
+        )
+        NumberPicker(
+            value = safeDay,
+            onValueChange = { newDay ->
+                onDateChange(safeYear, safeMonth, newDay)
+            },
+            range = 1..maxDay,
+            label = { "${it}日" },
+            visibleItemCount = visibleItemCount,
+            wrapAround = true,
+            modifier = Modifier.weight(1f),
+        )
+    }
+}
 
 /**
- * 原生标准 Material 3 DatePickerDialog。
- * 完全遵循 Material 3 原生默认样式与规范，不做自定义修改。
+ * Miuix glass bottom-sheet date picker replacing Material 3 [DatePickerDialog].
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AppDatePickerDialog(
     isVisible: Boolean,
     initialDate: LocalDate? = null,
     onDateSelected: (LocalDate) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    title: String = "选择日期",
 ) {
-    if (!isVisible) return
-
-    val initialMillis = remember(initialDate) {
-        (initialDate ?: LocalDate.now())
-            .atStartOfDay(ZoneOffset.UTC)
-            .toInstant()
-            .toEpochMilli()
+    val startDate = initialDate ?: LocalDate.now()
+    var year by remember(isVisible, startDate) { mutableIntStateOf(startDate.year) }
+    var month by remember(isVisible, startDate) { mutableIntStateOf(startDate.monthValue) }
+    var day by remember(isVisible, startDate) { mutableIntStateOf(startDate.dayOfMonth) }
+    val selectedDate = remember(year, month, day) {
+        val clampedDay = day.coerceIn(1, LocalDate.of(year, month, 1).lengthOfMonth())
+        LocalDate.of(year, month, clampedDay)
     }
+    val today = LocalDate.now()
+    val weekdayCn = listOf("", "周一", "周二", "周三", "周四", "周五", "周六", "周日")[selectedDate.dayOfWeek.value]
 
-    val datePickerState = rememberDatePickerState(
-        initialSelectedDateMillis = initialMillis
-    )
-
-    DatePickerDialog(
+    AppGlassBottomSheet(
+        show = isVisible,
         onDismissRequest = onDismiss,
-        confirmButton = {
-            TextButton(
-                onClick = {
-                    datePickerState.selectedDateMillis?.let { millis ->
-                        val selectedLocalDate = Instant.ofEpochMilli(millis)
-                            .atZone(ZoneOffset.UTC)
-                            .toLocalDate()
-                        onDateSelected(selectedLocalDate)
-                    }
-                    onDismiss()
-                }
+        title = title,
+        progressiveBlur = false,
+    ) { _ ->
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(top = 4.dp, bottom = 24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 4.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("确定")
+                Text(
+                    text = "${selectedDate.year}年${selectedDate.monthValue}月${selectedDate.dayOfMonth}日 · $weekdayCn",
+                    fontSize = MiuixTheme.textStyles.body1.fontSize,
+                    fontWeight = FontWeight.Medium,
+                    color = MiuixTheme.colorScheme.primary,
+                )
+                if (selectedDate != today) {
+                    LiquidGlassButton(
+                        text = "回到今天",
+                        onClick = {
+                            year = today.year
+                            month = today.monthValue
+                            day = today.dayOfMonth
+                        },
+                        style = LiquidGlassButtonStyle.Secondary,
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 5.dp),
+                    )
+                }
             }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("取消")
-            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            MiuixDateWheelPicker(
+                year = year,
+                month = month,
+                day = day,
+                onDateChange = { y, m, d ->
+                    year = y
+                    month = m
+                    day = d
+                },
+            )
+
+            Spacer(modifier = Modifier.height(20.dp))
+
+            AppGlassDialogButtons(
+                confirmText = "确定",
+                onCancel = onDismiss,
+                onConfirm = { onDateSelected(selectedDate) },
+            )
         }
-    ) {
-        DatePicker(state = datePickerState)
     }
 }

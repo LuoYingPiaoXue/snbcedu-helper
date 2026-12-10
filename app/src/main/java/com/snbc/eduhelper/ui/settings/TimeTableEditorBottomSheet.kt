@@ -20,15 +20,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.snbc.eduhelper.ui.common.SheetLead
 import com.snbc.eduhelper.model.TimeSection
+import com.snbc.eduhelper.ui.common.AppGlassActionButton
+import com.snbc.eduhelper.ui.common.AppGlassBottomSheet
 import com.snbc.eduhelper.ui.common.SheetFormGroup
+import com.snbc.eduhelper.ui.common.SheetLead
+import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
+import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.window.WindowBottomSheet
 
 /**
  * Edits the times at which each period of the day starts and ends.
@@ -47,20 +49,20 @@ fun TimeTableEditorBottomSheet(
 ) {
     var editingSection by remember(isVisible) { mutableStateOf<TimeSection?>(null) }
 
-    WindowBottomSheet(
+    AppGlassBottomSheet(
         show = isVisible,
         onDismissRequest = {
             if (editingSection != null) editingSection = null else onDismiss()
         },
         title = if (editingSection != null) "编辑第 ${editingSection?.section} 节时间" else "作息时间表编辑",
         modifier = modifier
-    ) {
+    ) { innerPadding ->
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .navigationBarsPadding()
                 .verticalScroll(rememberScrollState())
-                .padding(bottom = 24.dp)
+                .padding(top = innerPadding.calculateTopPadding(), bottom = 24.dp)
         ) {
             val editing = editingSection
             if (editing != null) {
@@ -93,35 +95,29 @@ fun TimeTableEditorBottomSheet(
                     )
                 }
 
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(340.dp)
-                        .verticalScroll(rememberScrollState())
-                ) {
-                    SheetFormGroup {
-                        timeSections.forEach { section ->
-                            ArrowPreference(
-                                title = "第 ${section.section} 节",
-                                endActions = {
-                                    Text(
-                                        text = "${section.startTime} — ${section.endTime}",
-                                        fontSize = MiuixTheme.textStyles.body2.fontSize,
-                                        fontWeight = FontWeight.Medium,
-                                        color = MiuixTheme.colorScheme.onSurface
-                                    )
-                                },
-                                onClick = { editingSection = section }
-                            )
-                        }
+                SheetFormGroup {
+                    timeSections.forEach { section ->
+                        ArrowPreference(
+                            title = "第 ${section.section} 节",
+                            endActions = {
+                                Text(
+                                    text = "${section.startTime} — ${section.endTime}",
+                                    fontSize = MiuixTheme.textStyles.body2.fontSize,
+                                    fontWeight = FontWeight.Medium,
+                                    color = MiuixTheme.colorScheme.onSurface
+                                )
+                            },
+                            onClick = { editingSection = section }
+                        )
                     }
                 }
 
                 Spacer(modifier = Modifier.height(16.dp))
 
-                TextButton(
+                AppGlassActionButton(
                     text = "完成",
                     onClick = onDismiss,
+                    role = GlassDialogButtonRole.Normal,
                     modifier = Modifier.fillMaxWidth()
                 )
             }

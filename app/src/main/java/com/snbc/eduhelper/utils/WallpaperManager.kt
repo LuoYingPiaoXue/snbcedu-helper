@@ -7,6 +7,7 @@ import android.graphics.Matrix
 import android.media.ExifInterface
 import android.net.Uri
 import android.util.Log
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import kotlinx.coroutines.Dispatchers
@@ -14,6 +15,7 @@ import kotlinx.coroutines.withContext
 import java.io.ByteArrayInputStream
 import java.io.File
 import java.io.FileOutputStream
+import android.graphics.Color as AndroidColor
 
 object WallpaperManager {
 
@@ -154,6 +156,79 @@ object WallpaperManager {
             }
         } catch (e: Exception) {
             0
+        }
+    }
+
+    /** Extracts a vibrant dominant seed color from the saved custom wallpaper for Monet theming. */
+    suspend fun extractSeedColor(context: Context): Color? = withContext(Dispatchers.IO) {
+        val bitmap = getWallpaperBitmap(context, maxDimension = 96) ?: return@withContext null
+        try {
+            val width = bitmap.width
+            val height = bitmap.height
+            val pixels = IntArray(width * height)
+            bitmap.getPixels(pixels, 0, width, 0, 0, width, height)
+
+            val binWeights = FloatArray(24)
+            val binRed = FloatArray(24)
+            val binGreen = FloatArray(24)
+            val binBlue = FloatArray(24)
+            val hsv = FloatArray(3)
+            var fallbackRed = 0f
+            var fallbackGreen = 0f
+            var fallbackBlue = 0f
+            var fallbackCount = 0
+
+            for (pixel in pixels) {
+                val alpha = AndroidColor.alpha(pixel)
+                if (alpha < 128) continue
+                val r = AndroidColor.red(pixel).toFloat()
+                val g = AndroidColor.green(pixel).toFloat()
+                val b = AndroidColor.blue(pixel).toFloat()
+                fallbackRed += r
+                fallbackGreen += g
+                fallbackBlue += b
+                fallbackCount++
+
+                AndroidColor.colorToHSV(pixel, hsv)
+                val saturation = hsv[1]
+                val brightness = hsv[2]
+                if (saturation < 0.15f || brightness !in 0.18f..0.95f) continue
+
+                val bin = (hsv[0] / 15f).toInt().coerceIn(0, 23)
+                val weight = saturation * (0.5f + 0.5f * brightness)
+                binWeights[bin] += weight
+                binRed[bin] += r * weight
+                binGreen[bin] += g * weight
+                binBlue[bin] += b * weight
+            }
+
+            var bestBin = -1
+            var bestWeight = 0f
+            for (i in binWeights.indices) {
+                if (binWeights[i] > bestWeight) {
+                    bestWeight = binWeights[i]
+                    bestBin = i
+                }
+            }
+
+            when {
+                bestBin >= 0 && bestWeight > 0f -> Color(
+                    red = (binRed[bestBin] / bestWeight / 255f).coerceIn(0f, 1f),
+                    green = (binGreen[bestBin] / bestWeight / 255f).coerceIn(0f, 1f),
+                    blue = (binBlue[bestBin] / bestWeight / 255f).coerceIn(0f, 1f),
+                )
+                fallbackCount > 0 -> Color(
+                    red = (fallbackRed / fallbackCount / 255f).coerceIn(0f, 1f),
+                    green = (fallbackGreen / fallbackCount / 255f).coerceIn(0f, 1f),
+                    blue = (fallbackBlue / fallbackCount / 255f).coerceIn(0f, 1f),
+                )
+                else -> null
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "extractSeedColor: Failed to extract wallpaper seed color", e)
+            null
+        } finally {
+            bitmap.recycle()
         }
     }
 }

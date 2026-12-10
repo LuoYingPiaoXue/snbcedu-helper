@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -29,15 +28,16 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.snbc.eduhelper.model.CourseItem
 import com.snbc.eduhelper.model.TimeSection
+import com.snbc.eduhelper.ui.common.AppGlassActionButton
+import com.snbc.eduhelper.ui.common.AppGlassDialog
 import com.snbc.eduhelper.ui.common.AppTokens
 import com.snbc.eduhelper.ui.common.SheetFormGroup
 import com.snbc.eduhelper.ui.theme.CourseColorStyle
 import com.snbc.eduhelper.ui.theme.CoursePalette
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
+import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
+import top.yukonga.miuix.kmp.squircle.squircleSurface
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.window.WindowDialog
 
 @Composable
 fun CourseDetailDialog(
@@ -56,7 +56,7 @@ fun CourseDetailDialog(
     val displayCourse = course ?: lastCourse
     val style = if (displayCourse != null) CoursePalette.getCourseStyle(displayCourse.colorIndex) else null
 
-    WindowDialog(
+    AppGlassDialog(
         show = isVisible && displayCourse != null,
         title = "课程详情",
         onDismissRequest = onDismiss,
@@ -134,11 +134,11 @@ fun CourseDetailDialog(
 
                 Spacer(modifier = Modifier.height(20.dp))
 
-                TextButton(
+                AppGlassActionButton(
                     text = "我知道了",
                     onClick = onDismiss,
                     modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.textButtonColorsPrimary()
+                    role = GlassDialogButtonRole.Primary,
                 )
             }
         }
@@ -157,7 +157,7 @@ internal fun CourseBanner(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .background(style.background, AppTokens.TileShape)
+            .squircleSurface(color = style.background, cornerRadius = AppTokens.TileCornerRadius)
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -192,11 +192,14 @@ private fun ConflictCourseChip(
     style: CourseColorStyle,
     onClick: () -> Unit
 ) {
-    val shape = RoundedCornerShape(10.dp)
+    val shape = AppTokens.ControlShape
     val colors = MiuixTheme.colorScheme
     Box(
         modifier = Modifier
-            .background(if (isSelected) style.background else colors.secondaryVariant, shape)
+            .squircleSurface(
+                color = if (isSelected) style.background else colors.secondaryVariant,
+                cornerRadius = 10.dp,
+            )
             .border(
                 width = if (isSelected) 1.5.dp else 0.5.dp,
                 color = if (isSelected) style.border else colors.outline,

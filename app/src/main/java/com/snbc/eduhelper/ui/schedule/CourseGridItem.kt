@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -39,6 +38,8 @@ import com.snbc.eduhelper.model.CourseItem
 import com.snbc.eduhelper.ui.theme.AppThemeState
 import com.snbc.eduhelper.ui.theme.CoursePalette
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.material.GlassShape
+import top.yukonga.miuix.kmp.squircle.squircleSurface
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -67,7 +68,8 @@ fun CourseGridItem(
     )
 
     val isDraggingThis = dragState?.isDragging == true && dragState.draggingCourse?.id == course.id
-    val cardShape = RoundedCornerShape(8.dp)
+    val cardCorner = 9.dp
+    val cardShape = remember { GlassShape(cardCorner) }
     var isPressed by remember { mutableStateOf(false) }
 
     val scale by animateFloatAsState(
@@ -100,8 +102,7 @@ fun CourseGridItem(
                 shape = cardShape
                 clip = true
             }
-            .clip(cardShape)
-            .background(style.background)
+            .squircleSurface(color = style.background, cornerRadius = cardCorner)
             .border(
                 width = if (isDraggingThis) 1.5.dp else if (isSelectedWeekActive) 1.dp else 0.5.dp,
                 color = if (isDraggingThis) MiuixTheme.colorScheme.primary else style.border,
@@ -141,7 +142,7 @@ fun CourseGridItem(
                     }
                 )
             }
-            .padding(horizontal = 3.dp, vertical = 3.dp)
+            .padding(horizontal = 4.dp, vertical = 4.dp)
     ) {
         Column(
             modifier = Modifier.fillMaxSize(),
@@ -151,8 +152,9 @@ fun CourseGridItem(
             Text(
                 text = course.name,
                 modifier = Modifier.fillMaxWidth(),
-                fontSize = 11.sp,
-                lineHeight = 13.sp,
+                fontSize = if (course.sectionCount == 1) 10.sp else 10.5.sp,
+                lineHeight = 12.5.sp,
+                letterSpacing = (-0.15).sp,
                 fontWeight = if (isSelectedWeekActive) FontWeight.Medium else FontWeight.Normal,
                 color = style.text,
                 textAlign = TextAlign.Center,
@@ -201,7 +203,7 @@ fun CourseGridItem(
             Row(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .clip(RoundedCornerShape(topEnd = 8.dp, bottomStart = 8.dp))
+                    .clip(GlassShape(topStart = 0.dp, topEnd = cardCorner, bottomEnd = 0.dp, bottomStart = 8.dp))
                     .background(
                         if (isAdjusted) {
                             MiuixTheme.colorScheme.primary.copy(alpha = 0.20f)

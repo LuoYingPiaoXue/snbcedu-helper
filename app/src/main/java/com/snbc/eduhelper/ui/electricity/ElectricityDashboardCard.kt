@@ -23,7 +23,6 @@ import com.snbc.eduhelper.ui.common.LiquidGlassCapsule
 import com.snbc.eduhelper.ui.common.liquidGlassCard
 import com.snbc.eduhelper.ui.theme.AppThemeState
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.material.GlassShadows
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -49,12 +48,7 @@ fun ElectricityDashboardCard(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = AppTokens.PageMargin)
-            .liquidGlassCard(
-                shape = AppTokens.CardShape,
-                shadow = GlassShadows.Regular.copy(
-                    color = balanceColor.copy(alpha = if (isDark) 0.22f else 0.12f)
-                )
-            )
+            .liquidGlassCard(shape = AppTokens.CardShape)
     ) {
         Column(
             modifier = Modifier

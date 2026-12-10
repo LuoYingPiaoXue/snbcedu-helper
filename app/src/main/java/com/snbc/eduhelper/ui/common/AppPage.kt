@@ -2,7 +2,6 @@ package com.snbc.eduhelper.ui.common
 
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
@@ -10,7 +9,6 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.only
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.lazy.LazyListState
@@ -18,20 +16,23 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.ScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
-import top.yukonga.miuix.kmp.glass.GlassFloatingActionButton
+import top.yukonga.miuix.kmp.basic.ScrollBehavior
+import top.yukonga.miuix.kmp.blur.layerBackdrop
+import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.glass.GlassTopAppBar
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Add
 import top.yukonga.miuix.kmp.icon.symbol.Back
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -87,6 +88,16 @@ fun AppPage(
         return
     }
 
+    val wallpaperBackdrop = LocalLiquidBackdrop.current
+    var bodyCoordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    val contentBackdrop = rememberLayerBackdrop {
+        val coords = bodyCoordinates?.takeIf { it.isAttached }
+        if (wallpaperBackdrop != null && coords != null) {
+            with(wallpaperBackdrop) { drawBackdrop(this@rememberLayerBackdrop, coords) }
+        }
+        drawContent()
+    }
+
     Scaffold(
         modifier = modifier.fillMaxSize(),
         containerColor = Color.Transparent,
@@ -96,9 +107,10 @@ fun AppPage(
                 title = title,
                 isContentScrolled = isContentScrolled,
                 expandable = expanded,
+                progressiveBlur = true,
                 largeTitle = largeTitle,
                 subtitle = subtitle,
-                backdrop = LocalLiquidBackdrop.current,
+                backdrop = contentBackdrop,
                 scrollBehavior = scrollBehavior,
                 navigationIcon = {
                     if (onBack != null) {
@@ -116,7 +128,16 @@ fun AppPage(
                 bottomContent = bottomContent,
             )
         },
-        content = content,
+        content = { innerPadding ->
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .onGloballyPositioned { bodyCoordinates = it }
+                    .layerBackdrop(contentBackdrop)
+            ) {
+                content(innerPadding)
+            }
+        },
     )
 }
 
@@ -142,30 +163,4 @@ fun isScrolledBack(state: LazyListState): Boolean {
 fun isScrolledBack(state: ScrollState): Boolean {
     val scrolled by remember(state) { derivedStateOf { state.canScrollBackward } }
     return scrolled
-}
-
-/**
- * Miuix glass floating action button for a main page, raised clear of the floating dock.
- *
- * @param contentDescription What the button does, for accessibility services.
- */
-@Composable
-fun BoxScope.PageFab(
-    onClick: () -> Unit,
-    contentDescription: String,
-) {
-    GlassFloatingActionButton(
-        onClick = onClick,
-        modifier = Modifier
-            .align(Alignment.BottomEnd)
-            .padding(end = 20.dp, bottom = 96.dp),
-        backdrop = LocalLiquidBackdrop.current,
-    ) {
-        Icon(
-            painter = rememberSymbolPainter(MiuixIcons.Symbol.Add),
-            contentDescription = contentDescription,
-            tint = MiuixTheme.colorScheme.onPrimary,
-            modifier = Modifier.size(28.dp),
-        )
-    }
 }
