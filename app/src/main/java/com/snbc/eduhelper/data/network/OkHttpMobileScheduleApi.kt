@@ -37,11 +37,51 @@ class OkHttpMobileScheduleApi(
         coerceInputValues = true
     }
 
+    private suspend inline fun <reified T> executePost(
+        pathWithQuery: String,
+        token: String,
+        failureLabel: String
+    ): T = withContext(Dispatchers.IO) {
+        val url = "$baseUrl/$pathWithQuery"
+        val request = Request.Builder()
+            .url(url)
+            .post(ByteArray(0).toRequestBody())
+            .header("token", token.trim())
+            .header("Accept", "application/json, text/plain, */*")
+            .header("Cache-Control", "no-cache")
+            .header("User-Agent", "Mozilla/5.0 (Linux; Android 14; Mobile) AppleWebKit/537.36")
+            .build()
+
+        val responseBody: String
+        val code: Int
+        val isSuccessful: Boolean
+        client.newCall(request).execute().use { response ->
+            responseBody = response.body?.string().orEmpty()
+            code = response.code
+            isSuccessful = response.isSuccessful
+        }
+
+        if (!isSuccessful || responseBody.isBlank()) {
+            throw IOException("$failureLabel (HTTP $code)")
+        }
+
+        if (responseBody.trim().startsWith("<")) {
+            throw IOException("教务系统会话已过期，请重新登录")
+        }
+
+        try {
+            json.decodeFromString<T>(responseBody)
+        } catch (e: Exception) {
+            Log.e(TAG, "解析${failureLabel} JSON 异常 (length: ${responseBody.length})", e)
+            throw IOException("解析${failureLabel}数据失败: ${e.message}", e)
+        }
+    }
+
     override suspend fun getCurriculum(
         token: String,
         week: String,
         timeModeId: String
-    ): CurriculumResponse = withContext(Dispatchers.IO) {
+    ): CurriculumResponse {
         val queryParams = mutableListOf<String>()
         if (week.isNotBlank()) {
             queryParams.add("week=" + URLEncoder.encode(week.trim(), "UTF-8"))
@@ -50,147 +90,22 @@ class OkHttpMobileScheduleApi(
             queryParams.add("kbjcmsid=" + URLEncoder.encode(timeModeId.trim(), "UTF-8"))
         }
         val queryString = if (queryParams.isNotEmpty()) "?" + queryParams.joinToString("&") else ""
-        val url = "$baseUrl/student/curriculum$queryString"
-
-        Log.d(TAG, "--> POST $url")
-
-        val request = Request.Builder()
-            .url(url)
-            .post(ByteArray(0).toRequestBody())
-            .header("token", token.trim())
-            .header("Accept", "application/json, text/plain, */*")
-            .header("User-Agent", "Mozilla/5.0 (Linux; Android 14; Mobile) AppleWebKit/537.36")
-            .build()
-
-        val response = client.newCall(request).execute()
-        val responseBody = response.body?.string().orEmpty()
-        val code = response.code
-        response.close()
-
-        Log.d(TAG, "<-- HTTP $code ($url, length: ${responseBody.length})")
-
-        if (!response.isSuccessful || responseBody.isBlank()) {
-            throw IOException("获取课表请求失败 (HTTP $code)")
-        }
-
-        if (responseBody.trim().startsWith("<")) {
-            throw IOException("教务系统返回了 HTML 页面而非 JSON，Token 可能已失效，请重新登录")
-        }
-
-        try {
-            json.decodeFromString<CurriculumResponse>(responseBody)
-        } catch (e: Exception) {
-            Log.e(TAG, "解析课表 JSON 异常 (length: ${responseBody.length})", e)
-            throw IOException("解析课表数据失败: ${e.message}", e)
-        }
+        return executePost("student/curriculum$queryString", token, "获取课表")
     }
 
-    override suspend fun getTeachingWeeks(token: String): TeachingWeekResponse = withContext(Dispatchers.IO) {
-        val url = "$baseUrl/teachingWeek"
-        Log.d(TAG, "--> POST $url")
-
-        val request = Request.Builder()
-            .url(url)
-            .post(ByteArray(0).toRequestBody())
-            .header("token", token.trim())
-            .header("Accept", "application/json, text/plain, */*")
-            .header("User-Agent", "Mozilla/5.0 (Linux; Android 14; Mobile) AppleWebKit/537.36")
-            .build()
-
-        val response = client.newCall(request).execute()
-        val responseBody = response.body?.string().orEmpty()
-        val code = response.code
-        response.close()
-
-        Log.d(TAG, "<-- HTTP $code ($url, length: ${responseBody.length})")
-
-        if (!response.isSuccessful || responseBody.isBlank()) {
-            throw IOException("获取教学周列表失败 (HTTP $code)")
-        }
-
-        if (responseBody.trim().startsWith("<")) {
-            throw IOException("教务系统返回了 HTML 页面而非 JSON")
-        }
-
-        try {
-            json.decodeFromString<TeachingWeekResponse>(responseBody)
-        } catch (e: Exception) {
-            Log.e(TAG, "解析教学周 JSON 异常 (length: ${responseBody.length})", e)
-            throw IOException("解析教学周数据失败: ${e.message}", e)
-        }
+    override suspend fun getTeachingWeeks(token: String): TeachingWeekResponse {
+        return executePost("teachingWeek", token, "获取教学周列表")
     }
 
-    override suspend fun getTimeModes(token: String): TimeModeResponse = withContext(Dispatchers.IO) {
-        val url = "$baseUrl/Get_sjkbms"
-        Log.d(TAG, "--> POST $url")
-
-        val request = Request.Builder()
-            .url(url)
-            .post(ByteArray(0).toRequestBody())
-            .header("token", token.trim())
-            .header("Accept", "application/json, text/plain, */*")
-            .header("User-Agent", "Mozilla/5.0 (Linux; Android 14; Mobile) AppleWebKit/537.36")
-            .build()
-
-        val response = client.newCall(request).execute()
-        val responseBody = response.body?.string().orEmpty()
-        val code = response.code
-        response.close()
-
-        Log.d(TAG, "<-- HTTP $code ($url, length: ${responseBody.length})")
-
-        if (!response.isSuccessful || responseBody.isBlank()) {
-            throw IOException("获取时间模式失败 (HTTP $code)")
-        }
-
-        if (responseBody.trim().startsWith("<")) {
-            throw IOException("教务系统会话已过期，请重新登录")
-        }
-
-        try {
-            json.decodeFromString<TimeModeResponse>(responseBody)
-        } catch (e: Exception) {
-            Log.e(TAG, "解析时间模式 JSON 异常 (length: ${responseBody.length})", e)
-            throw IOException("解析时间模式数据失败: ${e.message}", e)
-        }
+    override suspend fun getTimeModes(token: String): TimeModeResponse {
+        return executePost("Get_sjkbms", token, "获取时间模式")
     }
 
     override suspend fun getStudentRoster(
         token: String,
         courseTaskId: String
-    ): StudentRosterResponse = withContext(Dispatchers.IO) {
+    ): StudentRosterResponse {
         val encodedId = URLEncoder.encode(courseTaskId.trim(), "UTF-8")
-        val url = "$baseUrl/kbxkrsList?jx0404id=$encodedId"
-        Log.d(TAG, "--> POST $url")
-
-        val request = Request.Builder()
-            .url(url)
-            .post(ByteArray(0).toRequestBody())
-            .header("token", token.trim())
-            .header("Accept", "application/json, text/plain, */*")
-            .header("User-Agent", "Mozilla/5.0 (Linux; Android 14; Mobile) AppleWebKit/537.36")
-            .build()
-
-        val response = client.newCall(request).execute()
-        val responseBody = response.body?.string().orEmpty()
-        val code = response.code
-        response.close()
-
-        Log.d(TAG, "<-- HTTP $code ($url, length: ${responseBody.length})")
-
-        if (!response.isSuccessful || responseBody.isBlank()) {
-            throw IOException("获取课程花名册失败 (HTTP $code)")
-        }
-
-        if (responseBody.trim().startsWith("<")) {
-            throw IOException("教务系统会话已过期，请重新登录")
-        }
-
-        try {
-            json.decodeFromString<StudentRosterResponse>(responseBody)
-        } catch (e: Exception) {
-            Log.e(TAG, "解析花名册 JSON 异常 (length: ${responseBody.length})", e)
-            throw IOException("解析花名册数据失败: ${e.message}", e)
-        }
+        return executePost("kbxkrsList?jx0404id=$encodedId", token, "获取课程花名册")
     }
 }

@@ -1,5 +1,7 @@
 package com.snbc.eduhelper.utils
 
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
 import java.nio.charset.StandardCharsets
 import java.util.Base64
 import javax.crypto.Cipher
@@ -15,12 +17,12 @@ object QzCryptoUtils {
 
     /**
      * 强智移动端教务密码加密算法
-     * 1. 包装为 JSON 字符串格式: "\"$password\""
+     * 1. 包装为 JSON 字符串格式: JSON.stringify(password)
      * 2. AES-128-ECB 加密 (PKCS5Padding)
      * 3. 对 AES 密文进行二次 Base64 编码 (模拟 window.btoa)
      */
     fun encryptPassword(password: String): String {
-        val jsonPassword = "\"$password\""
+        val jsonPassword = Json.encodeToString(password)
         val keyBytes = AES_KEY.toByteArray(StandardCharsets.UTF_8)
         val secretKey = SecretKeySpec(keyBytes, "AES")
 

@@ -8,6 +8,7 @@ import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonElement
@@ -128,6 +129,103 @@ object MobileCourseListSerializer : KSerializer<List<MobileCourseItem>> {
 }
 
 /**
+ * 强智新版前端 data[0].item 嵌套二维/三维课程列表容错反序列化器
+ * 递归展开任意嵌套层级的 JsonArray 为扁平 MobileCourseItem 列表
+ */
+object NestedMobileCourseListSerializer : KSerializer<List<MobileCourseItem>> {
+    override val descriptor: SerialDescriptor = PrimitiveSerialDescriptor("NestedMobileCourseList", PrimitiveKind.STRING)
+
+    override fun deserialize(decoder: Decoder): List<MobileCourseItem> {
+        if (decoder is JsonDecoder) {
+            val result = mutableListOf<MobileCourseItem>()
+            collectCourses(decoder.json, decoder.decodeJsonElement(), result)
+            return result
+        }
+        return emptyList()
+    }
+
+    private fun collectCourses(json: Json, element: JsonElement, out: MutableList<MobileCourseItem>) {
+        when (element) {
+            is JsonArray -> element.forEach { collectCourses(json, it, out) }
+            is JsonObject -> {
+                if (element.containsKey("courseName")) {
+                    try {
+                        val item = json.decodeFromJsonElement(MobileCourseItem.serializer(), element)
+                        if (item.courseName.isNotBlank()) out.add(item)
+                    } catch (_: Exception) {
+                        // Ignore malformed slot object
+                    }
+                }
+            }
+            else -> Unit
+        }
+    }
+
+    override fun serialize(encoder: Encoder, value: List<MobileCourseItem>) {}
+}
+
+/**
+ * 课表 topInfo 容错反序列化器：兼容 JsonArray、单个 JsonObject、JsonNull 或字符串
+ */
+object CurriculumTopInfoListSerializer : KSerializer<List<CurriculumTopInfo>> {
+    override val descriptor: SerialDescriptor = PrimitiveSerialDescriptor("CurriculumTopInfoList", PrimitiveKind.STRING)
+
+    override fun deserialize(decoder: Decoder): List<CurriculumTopInfo> {
+        if (decoder is JsonDecoder) {
+            return when (val element = decoder.decodeJsonElement()) {
+                is JsonArray -> element.mapNotNull { item ->
+                    if (item is JsonObject) {
+                        try {
+                            decoder.json.decodeFromJsonElement(CurriculumTopInfo.serializer(), item)
+                        } catch (_: Exception) {
+                            null
+                        }
+                    } else {
+                        null
+                    }
+                }
+                is JsonObject -> {
+                    try {
+                        listOf(decoder.json.decodeFromJsonElement(CurriculumTopInfo.serializer(), element))
+                    } catch (_: Exception) {
+                        emptyList()
+                    }
+                }
+                else -> emptyList()
+            }
+        }
+        return emptyList()
+    }
+
+    override fun serialize(encoder: Encoder, value: List<CurriculumTopInfo>) {}
+}
+
+/**
+ * 节次定义列表容错反序列化器 (data[0].nodesLst)
+ */
+object CurriculumNodeListSerializer : KSerializer<List<CurriculumNodeItem>> {
+    override val descriptor: SerialDescriptor = PrimitiveSerialDescriptor("CurriculumNodeList", PrimitiveKind.STRING)
+
+    override fun deserialize(decoder: Decoder): List<CurriculumNodeItem> {
+        if (decoder is JsonDecoder) {
+            val element = decoder.decodeJsonElement()
+            if (element is JsonArray) {
+                return element.mapNotNull { item ->
+                    try {
+                        decoder.json.decodeFromJsonElement(CurriculumNodeItem.serializer(), item)
+                    } catch (_: Exception) {
+                        null
+                    }
+                }
+            }
+        }
+        return emptyList()
+    }
+
+    override fun serialize(encoder: Encoder, value: List<CurriculumNodeItem>) {}
+}
+
+/**
  * 周历日期列表容错反序列化器
  */
 object WeekDateListSerializer : KSerializer<List<WeekDateItem>> {
@@ -214,7 +312,53 @@ data class CurriculumResponse(
 
     val isSuccess: Boolean
         get() = code == "1" || code == "200" || msg.contains("success", ignoreCase = true)
+
+    val isAuthExpired: Boolean
+        get() = code == "401" ||
+            msg.contains("超时") ||
+            msg.contains("未登录") ||
+            msg.contains("非法")
 }
+
+/**
+ * 课表顶部元数据项 (topInfo)
+ */
+@Serializable
+data class CurriculumTopInfo(
+    @Serializable(with = LenientStringSerializer::class)
+    @SerialName("semesterId")
+    val semesterId: String = "",
+
+    @Serializable(with = LenientStringSerializer::class)
+    @SerialName("week")
+    val week: String = "",
+
+    @Serializable(with = LenientStringSerializer::class)
+    @SerialName("today")
+    val today: String = "",
+
+    @Serializable(with = LenientStringSerializer::class)
+    @SerialName("weekday")
+    val weekday: String = "",
+
+    @Serializable(with = LenientStringSerializer::class)
+    @SerialName("maxWeek")
+    val maxWeek: String = ""
+)
+
+/**
+ * 课表节次项 (nodesLst)
+ */
+@Serializable
+data class CurriculumNodeItem(
+    @Serializable(with = LenientStringSerializer::class)
+    @SerialName("nodeName")
+    val nodeName: String = "",
+
+    @Serializable(with = LenientStringSerializer::class)
+    @SerialName("nodeNumber")
+    val nodeNumber: String = ""
+)
 
 /**
  * 课表数据载荷
@@ -237,9 +381,13 @@ data class CurriculumData(
     @SerialName("bz")
     val bz: String = "",
 
-    @Serializable(with = LenientStringSerializer::class)
+    @Serializable(with = CurriculumTopInfoListSerializer::class)
     @SerialName("topInfo")
-    val topInfo: String = "",
+    val topInfo: List<CurriculumTopInfo> = emptyList(),
+
+    @Serializable(with = CurriculumNodeListSerializer::class)
+    @SerialName("nodesLst")
+    val nodesLst: List<CurriculumNodeItem> = emptyList(),
 
     @Serializable(with = WeekDateListSerializer::class)
     @SerialName("date")
@@ -247,8 +395,42 @@ data class CurriculumData(
 
     @Serializable(with = MobileCourseListSerializer::class)
     @SerialName("courses")
-    val courses: List<MobileCourseItem> = emptyList()
-)
+    val courses: List<MobileCourseItem> = emptyList(),
+
+    @Serializable(with = NestedMobileCourseListSerializer::class)
+    @SerialName("item")
+    val item: List<MobileCourseItem> = emptyList()
+) {
+    /** 优先使用 courses，若服务端仅下发嵌套 item 结构则自动回退展开 */
+    val effectiveCourses: List<MobileCourseItem>
+        get() = courses.ifEmpty { item }
+
+    /** 解析每日最大节次数，兼容新版 nodesLst / 分段 nodes 对象与旧版纯数字 nodes 字符串 */
+    val effectiveTotalNodes: Int
+        get() {
+            val fromLst = nodesLst.mapNotNull { it.nodeNumber.trim().toIntOrNull() }.maxOrNull()
+                ?: nodesLst.size.takeIf { it > 0 }
+            if (fromLst != null && fromLst > 0) return fromLst
+
+            val trimmed = nodes.trim()
+            trimmed.toIntOrNull()?.let { if (it > 0) return it }
+
+            if (trimmed.startsWith("{")) {
+                try {
+                    val obj = Json.parseToJsonElement(trimmed) as? JsonObject
+                    val maxInBuckets = obj?.values
+                        ?.filterIsInstance<JsonArray>()
+                        ?.flatten()
+                        ?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull?.toIntOrNull() }
+                        ?.maxOrNull()
+                    if (maxInBuckets != null && maxInBuckets > 0) return maxInBuckets
+                } catch (_: Exception) {
+                    // Fallback below
+                }
+            }
+            return 12
+        }
+}
 
 /**
  * 公历周历映射项

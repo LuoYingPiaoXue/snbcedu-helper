@@ -11,6 +11,7 @@ import com.snbc.eduhelper.data.local.LocalCourseDao
 import com.snbc.eduhelper.data.local.LocalTodoDao
 import com.snbc.eduhelper.data.local.TodoDao
 import com.snbc.eduhelper.data.model.CourseEntity
+import com.snbc.eduhelper.data.model.CurriculumTopInfo
 import com.snbc.eduhelper.data.model.MobileCourseItem
 import com.snbc.eduhelper.data.model.MobileUserInfo
 import com.snbc.eduhelper.data.network.MobileScheduleApi
@@ -373,40 +374,57 @@ class ScheduleRepository private constructor(
                 val teachingWeeksResponse = teachingWeeksDeferred.await()
                 val timeModesResponse = timeModesDeferred.await()
 
-                val validCurriculumList = listOfNotNull(allWeeksResp, currentWeekResp).filter { it.isSuccess && it.data.isNotEmpty() }
+                val validCurriculumList = listOfNotNull(allWeeksResp, currentWeekResp).filter { it.isSuccess && it.data.isNotEmpty() }.toMutableList()
                 if (validCurriculumList.isEmpty()) {
                     val msg = allWeeksResp?.msg?.ifBlank { currentWeekResp?.msg } ?: "教务系统未返回有效的课表数据"
                     return@coroutineScope Result.failure(Exception(msg))
                 }
 
+                // 若默认空时间模式未返回课程但存在默认时间模式 ID，回退带 kbjcmsid 重拉一次
+                if (validCurriculumList.flatMap { it.data }.flatMap { it.effectiveCourses }.isEmpty()) {
+                    val defaultModeId = timeModesResponse?.data?.firstOrNull { it.isDefault == "1" }?.modeId.orEmpty()
+                    if (defaultModeId.isNotBlank()) {
+                        val retryResp = try {
+                            scheduleApi.getCurriculum(token = token, week = "all", timeModeId = defaultModeId)
+                        } catch (e: Exception) {
+                            Log.w(TAG, "retry with default kbjcmsid failed: ${e.message}")
+                            null
+                        }
+                        if (retryResp != null && retryResp.isSuccess && retryResp.data.isNotEmpty()) {
+                            validCurriculumList.add(retryResp)
+                        }
+                    }
+                }
+
                 val allCurriculumData = validCurriculumList.flatMap { it.data }
-                val mobileCourses = allCurriculumData.flatMap { it.courses }.distinctBy {
-                    "${it.courseName}_${it.weekDay}_${it.classTime}_${it.startTime}_${it.jx0404id}"
+                val mobileCourses = allCurriculumData.flatMap { it.effectiveCourses }.distinctBy {
+                    "${it.courseName}_${it.weekDay}_${it.classTime}_${it.startTime}_${it.jx0404id}_${it.classWeekDetails}_${it.effectiveLocation}"
                 }
 
                 if (mobileCourses.isEmpty()) {
                     return@coroutineScope Result.failure(Exception("教务系统当前学期暂无排课数据"))
                 }
 
-                // 提取含有效公历日期的 date 映射
+                // 提取含有效公历日期的 date 映射及新版 topInfo 元数据
                 val allDates = allCurriculumData.flatMap { it.date }.filter { it.mxrq.isNotBlank() }
+                val allTopInfo = allCurriculumData.flatMap { it.topInfo }
 
                 // =========================================================================
                 // 1. 【学期与周次】自动推导与自适应
                 // =========================================================================
                 // (1) 精准反推开学基准日期 (第 1 周周一)
-                val deducedStartDate = deduceSemesterStartDate(allDates) ?: deduceFallbackStartDate()
-                android.util.Log.d("ScheduleRepo", "Deduced Semester Start Date: $deducedStartDate")
+                val deducedStartDate = deduceSemesterStartDate(allDates)
+                    ?: deduceStartDateFromTopInfo(allTopInfo)
+                    ?: deduceFallbackStartDate()
                 setSemesterStartDate(deducedStartDate)
 
                 // (2) 自动推导并更新本学期总周数
-                val calculatedTotalWeeks = deduceTotalWeeks(teachingWeeksResponse, mobileCourses, allDates)
-                android.util.Log.d("ScheduleRepo", "Deduced Total Weeks: $calculatedTotalWeeks")
+                val calculatedTotalWeeks = deduceTotalWeeks(teachingWeeksResponse, mobileCourses, allDates, allTopInfo)
                 setTotalWeeks(calculatedTotalWeeks)
 
-                // (3) 自动推导学年学期名称与代码
-                val (deducedSemName, deducedSemCode) = deduceSemesterNameAndCode(mobileCourses, deducedStartDate)
-                android.util.Log.d("ScheduleRepo", "Deduced Semester: $deducedSemName ($deducedSemCode)")
+                // (3) 自动推导学年学期名称与代码（优先采信服务端 topInfo.semesterId）
+                val topSemesterId = allTopInfo.firstOrNull { it.semesterId.isNotBlank() }?.semesterId
+                val (deducedSemName, deducedSemCode) = deduceSemesterNameAndCode(mobileCourses, deducedStartDate, topSemesterId)
                 setSemesterName(deducedSemName)
                 setSemesterCode(deducedSemCode)
 
@@ -417,9 +435,9 @@ class ScheduleRepository private constructor(
                 // =========================================================================
                 // 2. 【作息与节次】自动推导与自适应
                 // =========================================================================
-                val nodesStr = allCurriculumData.firstOrNull { it.nodes.isNotBlank() }?.nodes ?: "12"
+                val nodesCount = allCurriculumData.maxOfOrNull { it.effectiveTotalNodes } ?: 12
                 autoAdjustTimeSectionsAndNodes(
-                    curriculumNodesStr = nodesStr,
+                    curriculumNodesStr = nodesCount.toString(),
                     mobileCourses = mobileCourses
                 )
 
@@ -436,6 +454,7 @@ class ScheduleRepository private constructor(
                 // =========================================================================
                 val distinctColorMap = mutableMapOf<String, Int>()
                 var nextColorIndex = 0
+                val seenCourseIds = mutableSetOf<String>()
 
                 val courseEntities = mobileCourses.mapIndexed { index, mobileCourse ->
                     val activeWeeks = mobileCourse.parseActiveWeeks()
@@ -464,11 +483,12 @@ class ScheduleRepository private constructor(
                         c
                     }
 
-                    val courseId = if (mobileCourse.jx0404id.isNotBlank()) {
+                    val baseId = if (mobileCourse.jx0404id.isNotBlank()) {
                         "${mobileCourse.jx0404id}_${dayOfWeek}_${startSection}"
                     } else {
                         "${mobileCourse.courseName}_${dayOfWeek}_${startSection}_$index"
                     }
+                    val courseId = if (seenCourseIds.add(baseId)) baseId else "${baseId}_$index"
 
                     val room = mobileCourse.effectiveLocation
                     val teacher = mobileCourse.effectiveTeacher
@@ -1063,13 +1083,15 @@ class ScheduleRepository private constructor(
     fun deduceTotalWeeks(
         teachingWeeksResponse: com.snbc.eduhelper.data.model.TeachingWeekResponse?,
         mobileCourses: List<com.snbc.eduhelper.data.model.MobileCourseItem>,
-        allDates: List<com.snbc.eduhelper.data.model.WeekDateItem>
-    ): Int = Companion.deduceTotalWeeks(teachingWeeksResponse, mobileCourses, allDates)
+        allDates: List<com.snbc.eduhelper.data.model.WeekDateItem>,
+        allTopInfo: List<CurriculumTopInfo> = emptyList()
+    ): Int = Companion.deduceTotalWeeks(teachingWeeksResponse, mobileCourses, allDates, allTopInfo)
 
     fun deduceSemesterNameAndCode(
         mobileCourses: List<com.snbc.eduhelper.data.model.MobileCourseItem>,
-        startDateStr: String?
-    ): Pair<String, String> = Companion.deduceSemesterNameAndCode(mobileCourses, startDateStr)
+        startDateStr: String?,
+        topInfoSemesterId: String? = null
+    ): Pair<String, String> = Companion.deduceSemesterNameAndCode(mobileCourses, startDateStr, topInfoSemesterId)
 
     fun generateSemesterOptions(currentName: String, currentCode: String): List<SemesterOption> {
         val list = mutableListOf<SemesterOption>()
@@ -1176,41 +1198,7 @@ class ScheduleRepository private constructor(
     }
 
     fun parseStartAndCount(classTime: String, weekNoteDetail: String, coursesNote: Int): Pair<Int, Int> {
-        var startSection = 1
-        var sectionCount = coursesNote.coerceAtLeast(1)
-
-        if (classTime.length >= 5) {
-            val sSec = classTime.substring(1, 3).toIntOrNull()
-            val eSec = classTime.substring(3, 5).toIntOrNull()
-            if (sSec != null && eSec != null && eSec >= sSec) {
-                startSection = sSec
-                sectionCount = eSec - sSec + 1
-                return Pair(startSection, sectionCount)
-            }
-        } else if (classTime.length == 4) {
-            val sSec = classTime.substring(0, 2).toIntOrNull()
-            val eSec = classTime.substring(2, 4).toIntOrNull()
-            if (sSec != null && eSec != null && eSec >= sSec) {
-                startSection = sSec
-                sectionCount = eSec - sSec + 1
-                return Pair(startSection, sectionCount)
-            }
-        }
-
-        if (weekNoteDetail.isNotBlank()) {
-            val nodes = weekNoteDetail.split(",").mapNotNull {
-                val raw = it.trim()
-                if (raw.length >= 3) raw.substring(1).toIntOrNull()
-                else raw.toIntOrNull()
-            }.sorted()
-            if (nodes.isNotEmpty()) {
-                startSection = nodes.first()
-                sectionCount = (nodes.last() - nodes.first() + 1).coerceAtLeast(1)
-                return Pair(startSection, sectionCount)
-            }
-        }
-
-        return Pair(startSection, sectionCount)
+        return Companion.parseStartAndCount(classTime, weekNoteDetail, coursesNote)
     }
 
     private fun timeToMinutes(timeStr: String): Int {
@@ -1286,17 +1274,75 @@ class ScheduleRepository private constructor(
             return instance ?: error("ScheduleRepository is not initialized. Call init(context) first.")
         }
 
+        fun deduceStartDateFromTopInfo(allTopInfo: List<CurriculumTopInfo>): String? {
+            for (info in allTopInfo) {
+                val todayStr = info.today.trim()
+                val weekNum = info.week.trim().toIntOrNull() ?: continue
+                if (todayStr.isBlank() || weekNum < 1) continue
+                val todayDate = try { LocalDate.parse(todayStr) } catch (_: Exception) { null } ?: continue
+                val dayOfWeek = todayDate.dayOfWeek.value
+                val mondayOfThisWeek = todayDate.minusDays((dayOfWeek - 1).toLong())
+                val week1Monday = mondayOfThisWeek.minusWeeks((weekNum - 1).toLong())
+                return week1Monday.toString()
+            }
+            return null
+        }
+
         fun deduceTotalWeeks(
             teachingWeeksResponse: com.snbc.eduhelper.data.model.TeachingWeekResponse?,
             mobileCourses: List<com.snbc.eduhelper.data.model.MobileCourseItem>,
-            allDates: List<com.snbc.eduhelper.data.model.WeekDateItem>
+            allDates: List<com.snbc.eduhelper.data.model.WeekDateItem>,
+            allTopInfo: List<CurriculumTopInfo> = emptyList()
         ): Int {
             val fromApi = teachingWeeksResponse?.data?.mapNotNull { it.week.toIntOrNull() }?.maxOrNull()
             val fromCourses = mobileCourses.flatMap { it.parseActiveWeeks() }.maxOrNull()
             val fromDates = allDates.mapNotNull { it.zc.toIntOrNull() }.maxOrNull()
+            val fromTopInfo = allTopInfo.mapNotNull { it.maxWeek.trim().toIntOrNull() }.maxOrNull()
 
-            val candidates = listOfNotNull(fromApi, fromCourses, fromDates).filter { it > 0 }
+            val candidates = listOfNotNull(fromApi, fromCourses, fromDates, fromTopInfo).filter { it > 0 }
             return (candidates.maxOrNull() ?: 20).coerceIn(1, 40)
+        }
+
+        /**
+         * 解析 classTime（如 "10102"、"101020304"、"0304"）或 weekNoteDetail（如 "101,102,103,104"）为 (起始节次, 连续节数)
+         */
+        fun parseStartAndCount(classTime: String, weekNoteDetail: String, coursesNote: Int): Pair<Int, Int> {
+            val startSection = 1
+            val sectionCount = coursesNote.coerceAtLeast(1)
+            val trimmedTime = classTime.trim()
+
+            if (trimmedTime.length >= 5 && (trimmedTime.length - 1) % 2 == 0) {
+                val sections = trimmedTime.substring(1)
+                    .chunked(2)
+                    .mapNotNull { it.toIntOrNull() }
+                    .filter { it in 1..20 }
+                if (sections.isNotEmpty()) {
+                    val sSec = sections.first()
+                    val eSec = sections.last()
+                    if (eSec >= sSec) {
+                        return Pair(sSec, eSec - sSec + 1)
+                    }
+                }
+            } else if (trimmedTime.length == 4) {
+                val sSec = trimmedTime.substring(0, 2).toIntOrNull()
+                val eSec = trimmedTime.substring(2, 4).toIntOrNull()
+                if (sSec != null && eSec != null && eSec >= sSec) {
+                    return Pair(sSec, eSec - sSec + 1)
+                }
+            }
+
+            if (weekNoteDetail.isNotBlank()) {
+                val nodes = weekNoteDetail.split(",").mapNotNull {
+                    val raw = it.trim()
+                    if (raw.length >= 3) raw.substring(1).toIntOrNull()
+                    else raw.toIntOrNull()
+                }.sorted()
+                if (nodes.isNotEmpty()) {
+                    return Pair(nodes.first(), (nodes.last() - nodes.first() + 1).coerceAtLeast(1))
+                }
+            }
+
+            return Pair(startSection, sectionCount)
         }
 
         /**
@@ -1304,14 +1350,23 @@ class ScheduleRepository private constructor(
          * 接口返回的课程顺序与子集并不稳定 (week=all 失败时会退化成仅本周课表),
          * 沿用旧学期教学任务 ID 的课程 (如重修) 一旦排到首位, 单条取样就会把学期误判为上学期。
          *
+         * - 若服务端 topInfo 已明确下发 semesterId (如 "2026-2027-1"), 直接采用
          * - 课程 ID 全部一致: 直接采用
          * - 课程 ID 存在分歧: 优先取与开学日期所属学期一致者, 否则取票数最多者
          * - 无任何课程 ID 可解析: 按开学日期所属学年学期推导
          */
         fun deduceSemesterNameAndCode(
             mobileCourses: List<com.snbc.eduhelper.data.model.MobileCourseItem>,
-            startDateStr: String?
+            startDateStr: String?,
+            topInfoSemesterId: String? = null
         ): Pair<String, String> {
+            val normalizedTopSem = topInfoSemesterId?.trim()?.takeIf {
+                Regex("""^\d{4}-\d{4}-\d+$""").matches(it)
+            }
+            if (normalizedTopSem != null) {
+                return semesterDisplayName(normalizedTopSem) to normalizedTopSem
+            }
+
             val semesterVotes = mobileCourses.mapNotNull { parseSemesterCode(it.jx0404id) }
             val semesterOfStartDate = startDateStr?.let { deduceSemesterCodeFromStartDate(it) }
 

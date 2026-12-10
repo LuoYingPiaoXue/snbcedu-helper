@@ -1,18 +1,19 @@
 package com.snbc.eduhelper.data.repository
 
-import com.snbc.eduhelper.data.mock.GradeMockData
 import com.snbc.eduhelper.data.model.CourseGradeItem
 import com.snbc.eduhelper.data.model.MobileUserInfo
 import com.snbc.eduhelper.data.model.SemesterItem
 import com.snbc.eduhelper.data.model.StudentGradeSummary
 import com.snbc.eduhelper.data.network.EducationalGradeApi
-import com.snbc.eduhelper.data.network.MobileAuthApi
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 
 class NotLoggedInException(message: String = "未登录教务系统，请先登录") : Exception(message)
+
+private class GradeSessionExpiredException(message: String = "登录会话已过期") : Exception(message)
 
 data class GradeDataBundle(
     val studentName: String,
@@ -26,90 +27,76 @@ data class GradeDataBundle(
 
 class GradeRepository private constructor() {
 
-    private val authApi = MobileAuthApi()
+    private val authRepository: AuthRepository
+        get() = AuthRepository.getInstance()
+
     private val gradeApi = EducationalGradeApi()
 
-    private var cachedToken: String? = null
-    private var cachedUserInfo: MobileUserInfo? = null
-
     val isSessionActive: Boolean
-        get() = !cachedToken.isNullOrBlank()
+        get() = authRepository.isSessionActive
 
-    fun getCachedUserInfo(): MobileUserInfo? = cachedUserInfo
+    fun getCachedUserInfo(): MobileUserInfo? = authRepository.getCachedUserInfo()
 
     fun clearSession() {
-        cachedToken = null
-        cachedUserInfo = null
+        authRepository.clearSession()
     }
 
     /**
-     * 移动端登录
+     * 移动端登录（与 AuthRepository 共享同一 JSON 登录接口与会话缓存）
      */
     suspend fun login(userNo: String, rawPassword: String): Result<MobileUserInfo> = withContext(Dispatchers.IO) {
-        try {
-            val response = authApi.login(userNo = userNo.trim(), rawPassword = rawPassword)
-            if (response.isSuccess && response.data != null) {
-                cachedToken = response.data.token
-                cachedUserInfo = response.data
-                Result.success(response.data)
-            } else {
-                Result.failure(Exception(response.msg.ifEmpty { "教务登录失败，请检查账号密码" }))
-            }
-        } catch (e: Exception) {
-            Result.failure(e)
-        }
+        authRepository.login(userNo = userNo, rawPassword = rawPassword)
     }
 
     /**
      * 获取学期列表
      */
-    suspend fun fetchSemesterList(token: String? = cachedToken): Result<List<SemesterItem>> = withContext(Dispatchers.IO) {
-        val currentToken = token ?: cachedToken
-        if (currentToken.isNullOrBlank()) {
-            return@withContext Result.failure(Exception("登录会话已过期，请重新登录"))
-        }
-
-        try {
-            val response = gradeApi.getSemesterList(currentToken)
-            if (response.isSuccess) {
-                Result.success(response.data)
-            } else {
-                Result.failure(Exception(response.msg.ifEmpty { "获取学期列表失败" }))
+    suspend fun fetchSemesterList(token: String? = null): Result<List<SemesterItem>> = withContext(Dispatchers.IO) {
+        withSessionRetry(token) { activeToken ->
+            val response = gradeApi.getSemesterList(activeToken)
+            when {
+                response.isSuccess -> response.data
+                response.isAuthExpired -> throw GradeSessionExpiredException(response.msg.ifBlank { "登录会话已过期" })
+                else -> throw Exception(response.msg.ifBlank { "获取学期列表失败" })
             }
-        } catch (e: Exception) {
-            Result.failure(e)
         }
     }
 
     /**
-     * 获取成绩与 GPA
+     * 获取系统当前学期
+     */
+    suspend fun fetchCurrentTerm(token: String? = null): Result<List<SemesterItem>> = withContext(Dispatchers.IO) {
+        withSessionRetry(token) { activeToken ->
+            val response = gradeApi.getCurrentTerm(activeToken)
+            when {
+                response.isSuccess -> response.data
+                response.isAuthExpired -> throw GradeSessionExpiredException(response.msg.ifBlank { "登录会话已过期" })
+                else -> throw Exception(response.msg.ifBlank { "获取当前学期失败" })
+            }
+        }
+    }
+
+    /**
+     * 获取成绩与 GPA（支持会话过期时自动重登并重试一次）
      */
     suspend fun fetchGradeSummary(
         semester: String = "",
         type: String = "1",
-        token: String? = cachedToken
+        token: String? = null
     ): Result<StudentGradeSummary> = withContext(Dispatchers.IO) {
-        val currentToken = token ?: cachedToken
-        if (currentToken.isNullOrBlank()) {
-            return@withContext Result.failure(Exception("登录会话已过期，请重新登录"))
-        }
-
-        try {
-            val response = gradeApi.getTermGPA(token = currentToken, semester = semester, type = type)
-            if (response.isSuccess && response.data.isNotEmpty()) {
-                Result.success(response.data.first())
-            } else if (response.isSuccess) {
-                Result.success(StudentGradeSummary())
-            } else {
-                Result.failure(Exception(response.msg.ifEmpty { "获取成绩数据失败" }))
+        withSessionRetry(token) { activeToken ->
+            val response = gradeApi.getTermGPA(token = activeToken, semester = semester, type = type)
+            when {
+                response.isSuccess && response.data.isNotEmpty() -> response.data.first()
+                response.isSuccess -> StudentGradeSummary()
+                response.isAuthExpired -> throw GradeSessionExpiredException(response.msg.ifBlank { "登录会话已过期" })
+                else -> throw Exception(response.msg.ifBlank { "获取成绩数据失败" })
             }
-        } catch (e: Exception) {
-            Result.failure(e)
         }
     }
 
     /**
-     * 自动登录并并行获取学期列表与成绩数据
+     * 自动登录并获取学期列表、当前学期与成绩明细
      */
     suspend fun loadGradesAuto(
         targetSemester: String? = null,
@@ -119,60 +106,147 @@ class GradeRepository private constructor() {
         val savedAccount = scheduleRepo.accountFlow.value
         val savedPassword = scheduleRepo.getSavedPassword()
 
-        // 1. 如果没有保存账号，直接返回未登录错误
         if (savedAccount.isNullOrBlank() || savedPassword.isNullOrBlank()) {
             return@withContext Result.failure(NotLoggedInException())
         }
 
         try {
-            // 2. 如果 Token 为空，优先从 AuthRepository 获取或执行移动端登录
-            var token = cachedToken ?: AuthRepository.getInstance().getCachedToken()
-            var userInfo = cachedUserInfo ?: AuthRepository.getInstance().getCachedUserInfo()
-            if (token.isNullOrBlank() || userInfo == null) {
-                val loginResult = login(savedAccount, savedPassword)
-                if (loginResult.isFailure) {
-                    return@withContext Result.failure(loginResult.exceptionOrNull() ?: Exception("教务登录失败"))
-                }
-                val info = loginResult.getOrThrow()
-                token = info.token
-                userInfo = info
+            val (initialToken, initialUserInfo) = ensureSession(savedAccount, savedPassword).getOrElse {
+                return@withContext Result.failure(it)
             }
 
-            // 3. 并行获取学期列表和成绩明细
-            val currentToken = token
             coroutineScope {
-                val semesterListDeferred = async { fetchSemesterList(currentToken) }
-                val resolvedSemester = targetSemester ?: scheduleRepo.currentSemesterCodeFlow.value
-                val gradeSummaryDeferred = async { fetchGradeSummary(semester = resolvedSemester, type = gradeType, token = currentToken) }
+                val semesterListDeferred = async { fetchSemesterList(initialToken) }
+                val currentTermDeferred = async { fetchCurrentTerm(initialToken) }
 
                 val semesterResult = semesterListDeferred.await()
-                val gradeResult = gradeSummaryDeferred.await()
+                val currentTermResult = currentTermDeferred.await()
 
-                val semesters = semesterResult.getOrDefault(GradeMockData.mockSemesters)
-                val gradeSummary = gradeResult.getOrElse {
-                    StudentGradeSummary(
-                        studentId = userInfo.userNo,
-                        name = userInfo.name
-                    )
+                val rawSemesters = semesterResult.getOrElse { emptyList() }
+                val currentTermItems = currentTermResult.getOrElse { emptyList() }
+                val currentTermIdFromApi = currentTermItems.firstOrNull { it.semesterId.isNotBlank() }?.semesterId
+
+                val semesters = mergeSemesters(
+                    rawSemesters = rawSemesters,
+                    currentTermItems = currentTermItems,
+                    fallbackOptions = scheduleRepo.availableSemestersFlow.value,
+                    currentTermId = currentTermIdFromApi
+                )
+
+                val resolvedSemester = targetSemester
+                    ?: currentTermIdFromApi
+                    ?: semesters.firstOrNull { it.isCurrent }?.semesterId
+                    ?: scheduleRepo.currentSemesterCodeFlow.value.takeIf { it.isNotBlank() }
+                    ?: semesters.firstOrNull()?.semesterId
+                    ?: ""
+
+                val activeToken = authRepository.getCachedToken() ?: initialToken
+                val gradeSummary = fetchGradeSummary(
+                    semester = resolvedSemester,
+                    type = gradeType,
+                    token = activeToken
+                ).getOrElse {
+                    return@coroutineScope Result.failure(it)
                 }
 
-                val finalSemester = targetSemester ?: semesters.firstOrNull { it.isCurrent }?.semesterId
-                    ?: semesters.firstOrNull()?.semesterId
-                    ?: resolvedSemester
-
+                val latestUserInfo = getCachedUserInfo() ?: initialUserInfo
                 val bundle = GradeDataBundle(
-                    studentName = gradeSummary.name.ifEmpty { userInfo.name },
-                    studentId = gradeSummary.studentId.ifEmpty { userInfo.userNo },
-                    gpa = gradeSummary.gpa.ifEmpty { "0" },
-                    earnedCredits = gradeSummary.earnedCredits.ifEmpty { "0.0" },
+                    studentName = gradeSummary.name.ifBlank { latestUserInfo.name },
+                    studentId = gradeSummary.studentId.ifBlank { latestUserInfo.userNo.ifBlank { savedAccount } },
+                    gpa = gradeSummary.gpa.ifBlank { "0" },
+                    earnedCredits = gradeSummary.earnedCredits.ifBlank { "0.0" },
                     semesters = semesters,
-                    selectedSemester = finalSemester,
+                    selectedSemester = resolvedSemester,
                     grades = gradeSummary.achievements
                 )
                 Result.success(bundle)
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Result.failure(e)
+        }
+    }
+
+    private suspend fun ensureSession(account: String, password: String): Result<Pair<String, MobileUserInfo>> {
+        val existingToken = authRepository.getCachedToken()
+        val existingUser = authRepository.getCachedUserInfo()
+        if (!existingToken.isNullOrBlank() && existingUser != null) {
+            return Result.success(existingToken to existingUser)
+        }
+        return login(account, password).map { it.token to it }
+    }
+
+    private suspend fun <T> withSessionRetry(
+        explicitToken: String?,
+        block: suspend (String) -> T
+    ): Result<T> {
+        val scheduleRepo = try {
+            ScheduleRepository.getInstance()
+        } catch (_: Exception) {
+            null
+        }
+        val savedAccount = scheduleRepo?.accountFlow?.value
+        val savedPassword = scheduleRepo?.getSavedPassword()
+
+        var token = explicitToken ?: authRepository.getCachedToken()
+        if (token.isNullOrBlank()) {
+            if (savedAccount.isNullOrBlank() || savedPassword.isNullOrBlank()) {
+                return Result.failure(NotLoggedInException())
+            }
+            val loginInfo = login(savedAccount, savedPassword).getOrElse {
+                return Result.failure(it)
+            }
+            token = loginInfo.token
+        }
+
+        return try {
+            Result.success(block(token))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            val isSessionProblem = e is GradeSessionExpiredException ||
+                (e.message?.let {
+                    it.contains("过期") || it.contains("超时") || it.contains("未登录") || it.contains("401")
+                } == true)
+
+            if (isSessionProblem && !savedAccount.isNullOrBlank() && !savedPassword.isNullOrBlank()) {
+                authRepository.clearSession()
+                val refreshed = login(savedAccount, savedPassword).getOrElse { loginErr ->
+                    return Result.failure(loginErr)
+                }
+                try {
+                    Result.success(block(refreshed.token))
+                } catch (retryErr: CancellationException) {
+                    throw retryErr
+                } catch (retryErr: Exception) {
+                    Result.failure(retryErr)
+                }
+            } else {
+                Result.failure(e)
+            }
+        }
+    }
+
+    private fun mergeSemesters(
+        rawSemesters: List<SemesterItem>,
+        currentTermItems: List<SemesterItem>,
+        fallbackOptions: List<com.snbc.eduhelper.data.network.SemesterOption>,
+        currentTermId: String?
+    ): List<SemesterItem> {
+        val base = when {
+            rawSemesters.isNotEmpty() -> rawSemesters
+            currentTermItems.isNotEmpty() -> currentTermItems
+            fallbackOptions.isNotEmpty() -> fallbackOptions.map {
+                SemesterItem(semesterId = it.value, semesterName = it.value, isCurrentTerm = if (it.isSelected) "1" else "0")
+            }
+            else -> emptyList()
+        }
+        if (currentTermId.isNullOrBlank()) return base
+        val hasCurrent = base.any { it.isCurrent }
+        if (hasCurrent) return base
+        return base.map { item ->
+            if (item.semesterId == currentTermId) item.copy(isCurrentTerm = "1") else item
         }
     }
 

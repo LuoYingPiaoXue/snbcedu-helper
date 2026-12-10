@@ -26,8 +26,8 @@ data class GradeUiState(
     val semesters: List<SemesterItem> = emptyList(),
     val selectedSemester: String = "", // "" 表示全部学期，或 "2025-2026-2"
     val selectedSemesterName: String = "当前学期",
-    val gradeType: String = "1", // "1" 最好成绩, "" 全部成绩
-    val gradeTypeName: String = "全部",
+    val gradeType: String = "1", // "1" 最好成绩, "0" 首次成绩, "" 全部成绩
+    val gradeTypeName: String = "最好成绩",
     val courses: List<CourseGradeItem> = emptyList(),
     val isSemesterBottomSheetVisible: Boolean = false,
     val isGradeTypeMenuVisible: Boolean = false,
@@ -106,7 +106,7 @@ class GradeViewModel : ViewModel() {
                         selectedSemester = bundle.selectedSemester,
                         selectedSemesterName = semName,
                         gradeType = currentGradeType,
-                        gradeTypeName = if (currentGradeType == "1") "最好成绩" else "全部",
+                        gradeTypeName = gradeTypeLabel(currentGradeType),
                         courses = bundle.grades
                     )
                 }
@@ -143,6 +143,7 @@ class GradeViewModel : ViewModel() {
             it.copy(
                 selectedSemester = semesterId,
                 selectedSemesterName = displayName,
+                errorMessage = null,
                 isLoading = true
             )
         }
@@ -155,6 +156,7 @@ class GradeViewModel : ViewModel() {
                 _uiState.update {
                     it.copy(
                         isLoading = false,
+                        errorMessage = null,
                         courses = summary.achievements,
                         earnedCredits = summary.earnedCredits.ifEmpty { it.earnedCredits }
                     )
@@ -171,12 +173,13 @@ class GradeViewModel : ViewModel() {
     }
 
     fun switchGradeType(type: String) {
-        val typeName = if (type == "1") "最好成绩" else "全部"
+        val typeName = gradeTypeLabel(type)
         _uiState.update {
             it.copy(
                 gradeType = type,
                 gradeTypeName = typeName,
                 isGradeTypeMenuVisible = false,
+                errorMessage = null,
                 isLoading = true
             )
         }
@@ -189,13 +192,26 @@ class GradeViewModel : ViewModel() {
                 _uiState.update {
                     it.copy(
                         isLoading = false,
-                        courses = summary.achievements
+                        errorMessage = null,
+                        courses = summary.achievements,
+                        earnedCredits = summary.earnedCredits.ifEmpty { it.earnedCredits }
                     )
                 }
-            }.onFailure {
-                _uiState.update { it.copy(isLoading = false) }
+            }.onFailure { error ->
+                _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        errorMessage = error.message ?: "获取成绩失败"
+                    )
+                }
             }
         }
+    }
+
+    private fun gradeTypeLabel(type: String): String = when (type) {
+        "1" -> "最好成绩"
+        "0" -> "首次成绩"
+        else -> "全部"
     }
 
     fun showLoginDialog() {
