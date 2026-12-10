@@ -1,11 +1,11 @@
 [versions]
 agp = "8.13.2"
-kotlin = "2.4.10"
+kotlin = "2.5.0"
 coreKtx = "1.15.0"
 lifecycleRuntimeKtx = "2.8.7"
 activityCompose = "1.9.3"
 composeBom = "2024.10.01"
-miuix = "0.9.5-rc01"
+miuix = "0.9.5-rc05"
 kotlinxSerialization = "1.7.3"
 kotlinxDatetime = "0.6.1"
 ksoup = "0.2.0"
@@ -36,7 +36,7 @@ androidx-compose-material-icons-core = { group = "androidx.compose.material", na
 
 miuix-ui = { group = "top.yukonga.miuix.kmp", name = "miuix-ui", version.ref = "miuix" }
 miuix-preference = { group = "top.yukonga.miuix.kmp", name = "miuix-preference", version.ref = "miuix" }
-miuix-icons = { group = "top.yukonga.miuix.kmp", name = "miuix-icons", version.ref = "miuix" }
+miuix-icons-symbol = { group = "top.yukonga.miuix.kmp", name = "miuix-icons-symbol", version.ref = "miuix" }
 miuix-glass = { group = "top.yukonga.miuix.kmp", name = "miuix-glass", version.ref = "miuix" }
 miuix-blur = { group = "top.yukonga.miuix.kmp", name = "miuix-blur", version.ref = "miuix" }
 miuix-material = { group = "top.yukonga.miuix.kmp", name = "miuix-material", version.ref = "miuix" }

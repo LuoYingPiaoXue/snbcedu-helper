@@ -8,7 +8,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.ChevronForward
+import top.yukonga.miuix.kmp.icon.symbol.ChevronForward
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 
 /**
  * A chevron that points down, for the controls that open a list to pick from.
@@ -21,7 +22,7 @@ fun DropdownChevron(
     modifier: Modifier = Modifier
 ) {
     Icon(
-        imageVector = MiuixIcons.ChevronForward,
+        painter = rememberSymbolPainter(MiuixIcons.Symbol.ChevronForward),
         contentDescription = null,
         modifier = modifier
             .size(16.dp)

@@ -28,7 +28,8 @@ import com.snbc.eduhelper.ui.theme.AppThemeState
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Contacts
+import top.yukonga.miuix.kmp.icon.symbol.Contacts
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.window.WindowBottomSheet
 
@@ -83,7 +84,7 @@ fun StudentProfileBottomSheet(
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        imageVector = MiuixIcons.Contacts,
+                        painter = rememberSymbolPainter(MiuixIcons.Symbol.Contacts),
                         contentDescription = null,
                         modifier = Modifier.size(28.dp),
                         tint = colors.primary

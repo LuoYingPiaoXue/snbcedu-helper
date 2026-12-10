@@ -12,7 +12,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -20,6 +19,8 @@ import androidx.compose.ui.unit.sp
 import com.snbc.eduhelper.ui.common.LiquidGlassCapsule
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.symbol.VariableSymbol
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -73,7 +74,7 @@ internal fun FocusBodyText(
 /** A small icon and the text it qualifies: where a class is, or who teaches it. */
 @Composable
 internal fun MetaLine(
-    icon: ImageVector,
+    icon: VariableSymbol,
     text: String,
     modifier: Modifier = Modifier
 ) {
@@ -82,7 +83,7 @@ internal fun MetaLine(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
-            imageVector = icon,
+            painter = rememberSymbolPainter(icon),
             contentDescription = null,
             modifier = Modifier.size(16.dp),
             tint = MiuixTheme.colorScheme.onSurfaceVariantSummary

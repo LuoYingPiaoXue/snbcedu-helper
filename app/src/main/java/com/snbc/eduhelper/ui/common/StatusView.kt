@@ -11,7 +11,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -21,6 +20,8 @@ import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.symbol.VariableSymbol
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -37,7 +38,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 fun StatusView(
     title: String,
     modifier: Modifier = Modifier,
-    icon: ImageVector? = null,
+    icon: VariableSymbol? = null,
     tint: Color = MiuixTheme.colorScheme.primary,
     message: String? = null,
     actionLabel: String? = null,
@@ -63,7 +64,7 @@ fun StatusView(
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    imageVector = icon,
+                    painter = rememberSymbolPainter(icon),
                     contentDescription = null,
                     modifier = Modifier.size(30.dp),
                     tint = tint

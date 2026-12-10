@@ -14,7 +14,7 @@ object ThirdPartyLicensesData {
         ThirdPartyLibrary(
             name = "Miuix UI",
             artifact = "top.yukonga.miuix.kmp:miuix-ui",
-            version = "0.9.5-rc01",
+            version = "0.9.5-rc05",
             license = "Apache-2.0",
             description = "HyperOS / MIUI 风格的 Compose 现代化跨平台 UI 组件库",
             url = "https://github.com/compose-miuix-ui/miuix"
@@ -22,23 +22,23 @@ object ThirdPartyLicensesData {
         ThirdPartyLibrary(
             name = "Miuix Preference",
             artifact = "top.yukonga.miuix.kmp:miuix-preference",
-            version = "0.9.5-rc01",
+            version = "0.9.5-rc05",
             license = "Apache-2.0",
             description = "Miuix 设置与偏好项组件套件",
             url = "https://github.com/compose-miuix-ui/miuix"
         ),
         ThirdPartyLibrary(
-            name = "Miuix Icons",
-            artifact = "top.yukonga.miuix.kmp:miuix-icons",
-            version = "0.9.5-rc01",
+            name = "Miuix Icons Symbol",
+            artifact = "top.yukonga.miuix.kmp:miuix-icons-symbol",
+            version = "0.9.5-rc05",
             license = "Apache-2.0",
-            description = "HyperOS 风格矢量图标资源集合",
+            description = "HyperOS 风格可变矢量符号图标集合",
             url = "https://github.com/compose-miuix-ui/miuix"
         ),
         ThirdPartyLibrary(
             name = "Miuix Glass",
             artifact = "top.yukonga.miuix.kmp:miuix-glass",
-            version = "0.9.5-rc01",
+            version = "0.9.5-rc05",
             license = "Apache-2.0",
             description = "HyperOS 风格玻璃表面与组件（玻璃底栏、悬浮按钮、背景采样面板）",
             url = "https://github.com/compose-miuix-ui/miuix"
@@ -46,7 +46,7 @@ object ThirdPartyLicensesData {
         ThirdPartyLibrary(
             name = "Miuix Blur",
             artifact = "top.yukonga.miuix.kmp:miuix-blur",
-            version = "0.9.5-rc01",
+            version = "0.9.5-rc05",
             license = "Apache-2.0",
             description = "Compose 背景图层采样与模糊效果底层库",
             url = "https://github.com/compose-miuix-ui/miuix"
@@ -54,7 +54,7 @@ object ThirdPartyLicensesData {
         ThirdPartyLibrary(
             name = "Miuix Material",
             artifact = "top.yukonga.miuix.kmp:miuix-material",
-            version = "0.9.5-rc01",
+            version = "0.9.5-rc05",
             license = "Apache-2.0",
             description = "玻璃材质定义与渲染原语（材质、描边、阴影预设）",
             url = "https://github.com/compose-miuix-ui/miuix"
@@ -118,7 +118,7 @@ object ThirdPartyLicensesData {
         ThirdPartyLibrary(
             name = "Kotlin Standard Library & Coroutines",
             artifact = "org.jetbrains.kotlin:kotlin-stdlib",
-            version = "2.4.10",
+            version = "2.5.0",
             license = "Apache-2.0",
             description = "Kotlin 基础库与异步协程并发调度运行时",
             url = "https://github.com/JetBrains/kotlin"

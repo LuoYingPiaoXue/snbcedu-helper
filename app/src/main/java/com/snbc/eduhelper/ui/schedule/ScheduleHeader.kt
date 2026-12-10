@@ -20,7 +20,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.snbc.eduhelper.data.TermStatus
@@ -28,9 +27,11 @@ import com.snbc.eduhelper.ui.common.DropdownChevron
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.ChevronBackward
-import top.yukonga.miuix.kmp.icon.extended.ChevronForward
-import top.yukonga.miuix.kmp.icon.extended.Weeks
+import top.yukonga.miuix.kmp.icon.symbol.ChevronBackward
+import top.yukonga.miuix.kmp.icon.symbol.ChevronForward
+import top.yukonga.miuix.kmp.icon.symbol.Weeks
+import top.yukonga.miuix.kmp.symbol.VariableSymbol
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -121,7 +122,7 @@ fun ScheduleHeader(
             ) {
                 IconButton(onClick = onResetToCurrent) {
                     Icon(
-                        imageVector = MiuixIcons.Weeks,
+                        painter = rememberSymbolPainter(MiuixIcons.Symbol.Weeks),
                         contentDescription = "回到本周",
                         modifier = Modifier.size(22.dp),
                         tint = colors.onSurface
@@ -130,14 +131,14 @@ fun ScheduleHeader(
             }
 
             HeaderArrow(
-                icon = MiuixIcons.ChevronBackward,
+                icon = MiuixIcons.Symbol.ChevronBackward,
                 available = selectedWeek > 1,
                 contentDescription = "上一周",
                 onClick = onPrevWeek
             )
 
             HeaderArrow(
-                icon = MiuixIcons.ChevronForward,
+                icon = MiuixIcons.Symbol.ChevronForward,
                 available = selectedWeek < totalWeeks,
                 contentDescription = "下一周",
                 onClick = onNextWeek
@@ -153,14 +154,14 @@ fun ScheduleHeader(
  */
 @Composable
 private fun HeaderArrow(
-    icon: ImageVector,
+    icon: VariableSymbol,
     available: Boolean,
     contentDescription: String,
     onClick: () -> Unit
 ) {
     IconButton(onClick = onClick) {
         Icon(
-            imageVector = icon,
+            painter = rememberSymbolPainter(icon),
             contentDescription = contentDescription,
             modifier = Modifier.size(22.dp),
             tint = MiuixTheme.colorScheme.onSurface.copy(alpha = if (available) 1f else 0.30f)

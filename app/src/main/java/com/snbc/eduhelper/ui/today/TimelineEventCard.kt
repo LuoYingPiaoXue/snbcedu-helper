@@ -29,8 +29,8 @@ import com.snbc.eduhelper.ui.common.LiquidGlassCard
 import com.snbc.eduhelper.ui.common.LiquidGlassCapsule
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Location
-import top.yukonga.miuix.kmp.icon.extended.Notes
+import top.yukonga.miuix.kmp.icon.symbol.Location
+import top.yukonga.miuix.kmp.icon.symbol.Notes
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -113,7 +113,7 @@ fun TimelineEventCard(
                     )
                     if (event.location.isNotBlank()) {
                         MetaLine(
-                            icon = MiuixIcons.Location,
+                            icon = MiuixIcons.Symbol.Location,
                             text = event.location,
                             modifier = Modifier.weight(1f, fill = false)
                         )
@@ -122,7 +122,7 @@ fun TimelineEventCard(
 
                 if (!event.note.isNullOrBlank()) {
                     Spacer(modifier = Modifier.height(6.dp))
-                    MetaLine(icon = MiuixIcons.Notes, text = event.note)
+                    MetaLine(icon = MiuixIcons.Symbol.Notes, text = event.note)
                 }
             }
         }

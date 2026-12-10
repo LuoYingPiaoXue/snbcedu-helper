@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
@@ -18,7 +19,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
@@ -36,8 +38,10 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.basic.ArrowRight
-import top.yukonga.miuix.kmp.icon.extended.Notes
+import top.yukonga.miuix.kmp.icon.symbol.Next
+import top.yukonga.miuix.kmp.icon.symbol.Notes
+import top.yukonga.miuix.kmp.symbol.SymbolWeights
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -72,7 +76,7 @@ fun MoreScreen(
             ) {
                 item(key = "grade") {
                     FeatureCard(
-                        icon = MiuixIcons.Notes,
+                        iconPainter = rememberSymbolPainter(MiuixIcons.Symbol.Notes),
                         tint = MiuixTheme.colorScheme.primary,
                         title = "成绩查询",
                         summary = "单学期与历年成绩切换，学分及及格分析",
@@ -86,7 +90,7 @@ fun MoreScreen(
 
                 item(key = "electricity") {
                     FeatureCard(
-                        icon = AppIcons.Bolt,
+                        iconPainter = rememberVectorPainter(AppIcons.Bolt),
                         tint = Color(0xFF10B981),
                         title = "宿舍电费查询",
                         summary = "电表余额、用电量与开关闸状态速查，支持房间号绑定与欠费告警",
@@ -109,7 +113,7 @@ fun MoreScreen(
  */
 @Composable
 private fun FeatureCard(
-    icon: ImageVector,
+    iconPainter: Painter,
     tint: Color,
     title: String,
     summary: String,
@@ -141,7 +145,7 @@ private fun FeatureCard(
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    imageVector = icon,
+                    painter = iconPainter,
                     contentDescription = null,
                     modifier = Modifier.size(26.dp),
                     tint = if (isDark) lerp(tint, Color.White, 0.35f) else tint
@@ -169,9 +173,12 @@ private fun FeatureCard(
             Spacer(modifier = Modifier.width(8.dp))
 
             Icon(
-                imageVector = MiuixIcons.Basic.ArrowRight,
+                painter = rememberSymbolPainter(MiuixIcons.Symbol.Next, weight = SymbolWeights.Light),
                 contentDescription = null,
-                modifier = Modifier.size(width = 10.dp, height = 16.dp),
+                modifier = Modifier
+                    .size(width = 10.dp, height = 16.dp)
+                    .wrapContentSize(unbounded = true)
+                    .size(width = 12.dp, height = 32.dp),
                 tint = colors.onSurfaceVariantActions
             )
         }

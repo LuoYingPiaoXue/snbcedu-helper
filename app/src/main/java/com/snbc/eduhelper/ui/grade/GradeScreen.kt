@@ -27,10 +27,11 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Lock
-import top.yukonga.miuix.kmp.icon.extended.Notes
-import top.yukonga.miuix.kmp.icon.extended.Refresh
-import top.yukonga.miuix.kmp.icon.extended.Report
+import top.yukonga.miuix.kmp.icon.symbol.Lock
+import top.yukonga.miuix.kmp.icon.symbol.Notes
+import top.yukonga.miuix.kmp.icon.symbol.Refresh
+import top.yukonga.miuix.kmp.icon.symbol.Report
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -54,7 +55,7 @@ fun GradeScreen(
         actions = {
             GlassIconButton(onClick = { viewModel.refresh() }) {
                 Icon(
-                    imageVector = MiuixIcons.Refresh,
+                    painter = rememberSymbolPainter(MiuixIcons.Symbol.Refresh),
                     contentDescription = "刷新",
                     modifier = Modifier.size(24.dp),
                     tint = MiuixTheme.colorScheme.onSurface
@@ -98,7 +99,7 @@ fun GradeScreen(
                     item(key = "not_logged_in") {
                         StatusView(
                             title = "请先登录教务账号",
-                            icon = MiuixIcons.Lock,
+                            icon = MiuixIcons.Symbol.Lock,
                             message = "需要教务账号与密码以同步您的学期与历年考试成绩",
                             actionLabel = "立即登录教务系统",
                             onAction = { viewModel.showLoginDialog() }
@@ -119,7 +120,7 @@ fun GradeScreen(
                     item(key = "error") {
                         StatusView(
                             title = "成绩加载失败",
-                            icon = MiuixIcons.Report,
+                            icon = MiuixIcons.Symbol.Report,
                             tint = MiuixTheme.colorScheme.error,
                             message = state.errorMessage,
                             actionLabel = "重新获取",
@@ -132,7 +133,7 @@ fun GradeScreen(
                     item(key = "empty") {
                         StatusView(
                             title = "暂无该学期成绩数据",
-                            icon = MiuixIcons.Notes,
+                            icon = MiuixIcons.Symbol.Notes,
                             message = "可能是该学期成绩尚未录入，或请尝试切换其他学期",
                             actionLabel = "刷新重试",
                             onAction = { viewModel.refresh() }

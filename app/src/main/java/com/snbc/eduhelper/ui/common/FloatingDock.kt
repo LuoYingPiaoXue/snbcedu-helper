@@ -15,11 +15,12 @@ import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.glass.GlassNavigationItem
 import top.yukonga.miuix.kmp.glass.GlassNavigationBar
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.GridView
-import top.yukonga.miuix.kmp.icon.extended.Home
-import top.yukonga.miuix.kmp.icon.extended.Settings
-import top.yukonga.miuix.kmp.icon.extended.Tasks
-import top.yukonga.miuix.kmp.icon.extended.Weeks
+import top.yukonga.miuix.kmp.icon.symbol.GridView
+import top.yukonga.miuix.kmp.icon.symbol.HomeScreen
+import top.yukonga.miuix.kmp.icon.symbol.Settings
+import top.yukonga.miuix.kmp.icon.symbol.Tasks
+import top.yukonga.miuix.kmp.icon.symbol.Weeks
+import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -39,11 +40,16 @@ fun FloatingDock(
     pendingTodos: Int = 0
 ) {
     val haptic = LocalHapticFeedback.current
+    val homeIcon = remember { MiuixIcons.Symbol.HomeScreen.toImageVector() }
+    val tasksIcon = remember { MiuixIcons.Symbol.Tasks.toImageVector() }
+    val weeksIcon = remember { MiuixIcons.Symbol.Weeks.toImageVector() }
+    val gridIcon = remember { MiuixIcons.Symbol.GridView.toImageVector() }
+    val settingsIcon = remember { MiuixIcons.Symbol.Settings.toImageVector() }
     val items = remember(pendingTodos) {
         listOf(
-            GlassNavigationItem(icon = MiuixIcons.Home, label = "今日"),
+            GlassNavigationItem(icon = homeIcon, label = "今日"),
             GlassNavigationItem(
-                icon = MiuixIcons.Tasks,
+                icon = tasksIcon,
                 label = "待办",
                 badge = if (pendingTodos > 0) {
                     { Badge { Text(text = pendingTodos.toString()) } }
@@ -51,9 +57,9 @@ fun FloatingDock(
                     null
                 }
             ),
-            GlassNavigationItem(icon = MiuixIcons.Weeks, label = "课表"),
-            GlassNavigationItem(icon = MiuixIcons.GridView, label = "更多"),
-            GlassNavigationItem(icon = MiuixIcons.Settings, label = "设置"),
+            GlassNavigationItem(icon = weeksIcon, label = "课表"),
+            GlassNavigationItem(icon = gridIcon, label = "更多"),
+            GlassNavigationItem(icon = settingsIcon, label = "设置"),
         )
     }
 

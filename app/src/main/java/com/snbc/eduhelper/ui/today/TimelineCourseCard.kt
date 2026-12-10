@@ -30,8 +30,8 @@ import com.snbc.eduhelper.ui.common.LiquidGlassCapsule
 import com.snbc.eduhelper.ui.theme.CoursePalette
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Contacts
-import top.yukonga.miuix.kmp.icon.extended.Location
+import top.yukonga.miuix.kmp.icon.symbol.Contacts
+import top.yukonga.miuix.kmp.icon.symbol.Location
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -103,12 +103,12 @@ fun TimelineCourseCard(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     MetaLine(
-                        icon = MiuixIcons.Location,
+                        icon = MiuixIcons.Symbol.Location,
                         text = course.room.ifBlank { "未安排教室" },
                         modifier = Modifier.weight(1f, fill = false).padding(end = 12.dp)
                     )
                     if (course.teacher.isNotBlank()) {
-                        MetaLine(icon = MiuixIcons.Contacts, text = course.teacher)
+                        MetaLine(icon = MiuixIcons.Symbol.Contacts, text = course.teacher)
                     }
                 }
             }

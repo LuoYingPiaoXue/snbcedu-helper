@@ -31,8 +31,9 @@ import top.yukonga.miuix.kmp.glass.GlassFloatingActionButton
 import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.glass.GlassTopAppBar
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Add
-import top.yukonga.miuix.kmp.icon.extended.Back
+import top.yukonga.miuix.kmp.icon.symbol.Add
+import top.yukonga.miuix.kmp.icon.symbol.Back
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.overScrollVertical
 
@@ -103,7 +104,7 @@ fun AppPage(
                     if (onBack != null) {
                         GlassIconButton(onClick = onBack) {
                             Icon(
-                                imageVector = MiuixIcons.Back,
+                                painter = rememberSymbolPainter(MiuixIcons.Symbol.Back),
                                 contentDescription = "返回",
                                 modifier = Modifier.size(24.dp),
                                 tint = MiuixTheme.colorScheme.onSurface,
@@ -161,7 +162,7 @@ fun BoxScope.PageFab(
         backdrop = LocalLiquidBackdrop.current,
     ) {
         Icon(
-            imageVector = MiuixIcons.Add,
+            painter = rememberSymbolPainter(MiuixIcons.Symbol.Add),
             contentDescription = contentDescription,
             tint = MiuixTheme.colorScheme.onPrimary,
             modifier = Modifier.size(28.dp),

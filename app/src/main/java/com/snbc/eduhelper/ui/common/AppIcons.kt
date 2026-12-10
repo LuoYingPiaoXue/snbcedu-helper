@@ -12,8 +12,8 @@ import androidx.compose.ui.unit.dp
 /**
  * The icons this app needs that Miuix does not ship.
  *
- * Each one is built the way [top.yukonga.miuix.kmp.icon.MiuixIcons] builds theirs: a 24dp vector
- * filled black, which [top.yukonga.miuix.kmp.basic.Icon] tints.
+ * Each one is built as a 24dp monochrome vector filled black, which
+ * [top.yukonga.miuix.kmp.basic.Icon] tints.
  */
 object AppIcons {
     /** Lightning bolt. */

@@ -16,7 +16,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -26,8 +25,10 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Delete
-import top.yukonga.miuix.kmp.icon.extended.Edit
+import top.yukonga.miuix.kmp.icon.symbol.Delete
+import top.yukonga.miuix.kmp.icon.symbol.Edit
+import top.yukonga.miuix.kmp.symbol.VariableSymbol
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.window.WindowDialog
 
@@ -106,14 +107,14 @@ fun ItemActionDialog(
             Spacer(modifier = Modifier.height(16.dp))
 
             ActionButton(
-                icon = MiuixIcons.Edit,
+                icon = MiuixIcons.Symbol.Edit,
                 label = shown.editLabel,
                 contentColor = MiuixTheme.colorScheme.onBackground,
                 onClick = { currentOnEdit() }
             )
             Spacer(modifier = Modifier.height(8.dp))
             ActionButton(
-                icon = MiuixIcons.Delete,
+                icon = MiuixIcons.Symbol.Delete,
                 label = shown.deleteLabel,
                 contentColor = MiuixTheme.colorScheme.error,
                 onClick = { currentOnDelete() }
@@ -132,7 +133,7 @@ fun ItemActionDialog(
 
 @Composable
 private fun ActionButton(
-    icon: ImageVector,
+    icon: VariableSymbol,
     label: String,
     contentColor: Color,
     onClick: () -> Unit
@@ -143,7 +144,7 @@ private fun ActionButton(
         colors = ButtonDefaults.buttonColors(contentColor = contentColor)
     ) {
         Icon(
-            imageVector = icon,
+            painter = rememberSymbolPainter(icon),
             contentDescription = null,
             modifier = Modifier.size(22.dp),
             tint = contentColor

@@ -34,8 +34,9 @@ import com.snbc.eduhelper.ui.theme.AppThemeState
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Delete
-import top.yukonga.miuix.kmp.icon.extended.Location
+import top.yukonga.miuix.kmp.icon.symbol.Delete
+import top.yukonga.miuix.kmp.icon.symbol.Location
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import java.time.LocalDate
 import java.time.LocalTime
@@ -109,7 +110,7 @@ fun UpcomingEventCard(
                         .padding(horizontal = 14.dp, vertical = 10.dp)
                 ) {
                     Icon(
-                        imageVector = MiuixIcons.Delete,
+                        painter = rememberSymbolPainter(MiuixIcons.Symbol.Delete),
                         contentDescription = "删除",
                         modifier = Modifier.size(18.dp),
                         tint = MiuixTheme.colorScheme.onError
@@ -164,7 +165,7 @@ fun UpcomingEventCard(
                         )
                         if (event.location.isNotBlank()) {
                             MetaLine(
-                                icon = MiuixIcons.Location,
+                                icon = MiuixIcons.Symbol.Location,
                                 text = event.location,
                                 modifier = Modifier.weight(1f, fill = false)
                             )

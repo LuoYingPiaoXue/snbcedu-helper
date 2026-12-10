@@ -27,9 +27,10 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Edit
-import top.yukonga.miuix.kmp.icon.extended.Refresh
-import top.yukonga.miuix.kmp.icon.extended.Report
+import top.yukonga.miuix.kmp.icon.symbol.Edit
+import top.yukonga.miuix.kmp.icon.symbol.Refresh
+import top.yukonga.miuix.kmp.icon.symbol.Report
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -66,7 +67,7 @@ fun ElectricityScreen(
             if (isBound) {
                 GlassIconButton(onClick = { viewModel.refresh() }) {
                     Icon(
-                        imageVector = MiuixIcons.Refresh,
+                        painter = rememberSymbolPainter(MiuixIcons.Symbol.Refresh),
                         contentDescription = "刷新电表数据",
                         modifier = Modifier.size(24.dp),
                         tint = MiuixTheme.colorScheme.onSurface
@@ -75,7 +76,7 @@ fun ElectricityScreen(
                 Spacer(modifier = Modifier.size(12.dp))
                 GlassIconButton(onClick = { viewModel.showResetDialog() }) {
                     Icon(
-                        imageVector = MiuixIcons.Edit,
+                        painter = rememberSymbolPainter(MiuixIcons.Symbol.Edit),
                         contentDescription = "重新绑定宿舍",
                         modifier = Modifier.size(24.dp),
                         tint = MiuixTheme.colorScheme.onSurface
@@ -108,7 +109,7 @@ fun ElectricityScreen(
                     state.isLoading -> StatusView(title = "正在查询宿舍电表数据…")
                     state.errorMessage != null -> StatusView(
                         title = "查询失败",
-                        icon = MiuixIcons.Report,
+                        icon = MiuixIcons.Symbol.Report,
                         tint = MiuixTheme.colorScheme.error,
                         message = state.errorMessage,
                         actionLabel = "重新获取",

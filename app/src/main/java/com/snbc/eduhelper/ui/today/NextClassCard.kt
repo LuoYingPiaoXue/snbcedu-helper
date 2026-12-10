@@ -29,8 +29,8 @@ import com.snbc.eduhelper.ui.common.AppTokens
 import com.snbc.eduhelper.ui.common.LiquidGlassCard
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Contacts
-import top.yukonga.miuix.kmp.icon.extended.Location
+import top.yukonga.miuix.kmp.icon.symbol.Contacts
+import top.yukonga.miuix.kmp.icon.symbol.Location
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -151,13 +151,13 @@ private fun CourseFocusContent(
             verticalAlignment = Alignment.CenterVertically
         ) {
             MetaLine(
-                icon = MiuixIcons.Location,
+                icon = MiuixIcons.Symbol.Location,
                 text = course.room.ifBlank { "未安排教室" },
                 modifier = Modifier.weight(1f, fill = false)
             )
             if (course.teacher.isNotBlank()) {
                 Spacer(modifier = Modifier.width(12.dp))
-                MetaLine(icon = MiuixIcons.Contacts, text = course.teacher)
+                MetaLine(icon = MiuixIcons.Symbol.Contacts, text = course.teacher)
             }
         }
     }

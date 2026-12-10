@@ -24,7 +24,8 @@ import com.snbc.eduhelper.ui.common.LiquidGlassCard
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Location
+import top.yukonga.miuix.kmp.icon.symbol.Location
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -110,7 +111,7 @@ internal fun PreviewFocusCard() {
 
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
-                    imageVector = MiuixIcons.Location,
+                    painter = rememberSymbolPainter(MiuixIcons.Symbol.Location),
                     contentDescription = null,
                     modifier = Modifier.size(14.dp),
                     tint = colors.onSurfaceVariantSummary

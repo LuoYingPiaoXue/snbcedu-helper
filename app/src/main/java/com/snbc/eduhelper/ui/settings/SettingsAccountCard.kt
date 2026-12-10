@@ -29,9 +29,10 @@ import com.snbc.eduhelper.ui.theme.AppThemeState
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Contacts
-import top.yukonga.miuix.kmp.icon.extended.Remove
-import top.yukonga.miuix.kmp.icon.extended.Reset
+import top.yukonga.miuix.kmp.icon.symbol.Contacts
+import top.yukonga.miuix.kmp.icon.symbol.Remove1
+import top.yukonga.miuix.kmp.icon.symbol.Reset
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -88,7 +89,7 @@ fun SettingsAccountCard(
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        imageVector = MiuixIcons.Contacts,
+                        painter = rememberSymbolPainter(MiuixIcons.Symbol.Contacts),
                         contentDescription = null,
                         modifier = Modifier.size(26.dp),
                         tint = if (isLoggedIn) colors.primary else colors.onSurfaceVariantSummary
@@ -152,7 +153,7 @@ fun SettingsAccountCard(
                             onClick = onReSyncClick,
                             leadingIcon = {
                                 Icon(
-                                    imageVector = MiuixIcons.Reset,
+                                    painter = rememberSymbolPainter(MiuixIcons.Symbol.Reset),
                                     contentDescription = null,
                                     modifier = Modifier.size(16.dp),
                                     tint = colors.onTertiaryContainer
@@ -165,7 +166,7 @@ fun SettingsAccountCard(
                             style = LiquidGlassButtonStyle.Secondary,
                             leadingIcon = {
                                 Icon(
-                                    imageVector = MiuixIcons.Remove,
+                                    painter = rememberSymbolPainter(MiuixIcons.Symbol.Remove1),
                                     contentDescription = null,
                                     modifier = Modifier.size(16.dp),
                                     tint = colors.onSurface.copy(alpha = if (isDark) 0.92f else 0.85f)
