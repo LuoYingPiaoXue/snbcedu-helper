@@ -49,7 +49,6 @@ data class SettingsUiState(
     val defaultCourseDuration: Int = 50,
     val timeSections: List<TimeSection> = emptyList(),
     val showNonCurrentWeekCourses: Boolean = false,
-    val isThemeDialogVisible: Boolean = false,
     val todoAutoClearDuration: TodoAutoClearDuration = TodoAutoClearDuration.NEVER,
     val isTodoAutoClearDialogVisible: Boolean = false,
     val isSemesterDialogVisible: Boolean = false,
@@ -290,8 +289,6 @@ class SettingsViewModel : ViewModel() {
     }
 
     fun clearToast() { _uiState.update { it.copy(toastMessage = null) } }
-    fun showThemeDialog() { _uiState.update { it.copy(isThemeDialogVisible = true) } }
-    fun hideThemeDialog() { _uiState.update { it.copy(isThemeDialogVisible = false) } }
     fun setShowNonCurrentWeekCourses(show: Boolean) { repository.setShowNonCurrentWeekCourses(show) }
 
     fun showSemesterDialog() { _uiState.update { it.copy(isSemesterDialogVisible = true) } }

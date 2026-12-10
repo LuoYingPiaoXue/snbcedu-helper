@@ -9,14 +9,6 @@ fun SettingsBottomSheets(
     viewModel: SettingsViewModel,
     modifier: Modifier = Modifier
 ) {
-    // Theme Mode Selection BottomSheet
-    ThemeSelectionBottomSheet(
-        isVisible = state.isThemeDialogVisible,
-        currentTheme = state.themeMode,
-        onDismiss = viewModel::hideThemeDialog,
-        onSelectTheme = viewModel::setThemeMode
-    )
-
     // Todo Auto Clear BottomSheet
     TodoAutoClearBottomSheet(
         isVisible = state.isTodoAutoClearDialogVisible,

@@ -14,9 +14,12 @@ import com.snbc.eduhelper.ui.common.AppTokens
 import com.snbc.eduhelper.ui.common.LiquidGlassButton
 import com.snbc.eduhelper.ui.common.LiquidGlassButtonStyle
 import com.snbc.eduhelper.ui.common.LiquidGlassCard
+import com.snbc.eduhelper.ui.common.LocalLiquidBackdrop
+import com.snbc.eduhelper.ui.common.LocalOverlayBackdrop
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -154,6 +157,27 @@ fun SettingsSwitchItem(
         summary = subtitle,
         checked = checked,
         onCheckedChange = onCheckedChange,
+        modifier = modifier
+    )
+}
+
+/** Row of a setting whose choices open in an anchored [GlassDropdownPreference]. */
+@Composable
+fun SettingsDropdownItem(
+    title: String,
+    items: List<String>,
+    selectedIndex: Int,
+    onSelectedIndexChange: (Int) -> Unit,
+    subtitle: String? = null,
+    modifier: Modifier = Modifier
+) {
+    GlassDropdownPreference(
+        onSelectedIndexChange = onSelectedIndexChange,
+        items = items,
+        selectedIndex = selectedIndex,
+        title = title,
+        backdrop = LocalOverlayBackdrop.current ?: LocalLiquidBackdrop.current,
+        summary = subtitle,
         modifier = modifier
     )
 }

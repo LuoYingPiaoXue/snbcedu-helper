@@ -1,8 +1,10 @@
 package com.snbc.eduhelper.ui.settings
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import com.snbc.eduhelper.BuildConfig
+import com.snbc.eduhelper.model.ThemeMode
 
 @Composable
 fun AppearanceSettingsGroup(
@@ -11,12 +13,18 @@ fun AppearanceSettingsGroup(
     onNavigateToWallpaper: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val themeEntries = ThemeMode.entries
+    val themeLabels = remember { themeEntries.map { it.title } }
+
     SettingsGroup(title = "界面与个性化", modifier = modifier) {
-        SettingsItem(
+        SettingsDropdownItem(
             title = "深色模式",
             subtitle = "选择深浅色主题或跟随系统",
-            value = state.themeMode.title,
-            onClick = viewModel::showThemeDialog
+            items = themeLabels,
+            selectedIndex = themeEntries.indexOf(state.themeMode).coerceAtLeast(0),
+            onSelectedIndexChange = { index ->
+                themeEntries.getOrNull(index)?.let(viewModel::setThemeMode)
+            }
         )
         SettingsDivider()
         SettingsSwitchItem(
