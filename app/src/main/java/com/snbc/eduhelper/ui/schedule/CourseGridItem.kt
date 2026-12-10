@@ -142,7 +142,7 @@ fun CourseGridItem(
                     }
                 )
             }
-            .padding(horizontal = 4.dp, vertical = 4.dp)
+            .padding(horizontal = 2.5.dp, vertical = 3.5.dp)
     ) {
         Column(
             modifier = Modifier.fillMaxSize(),

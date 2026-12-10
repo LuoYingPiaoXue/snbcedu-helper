@@ -91,7 +91,7 @@ fun ScheduleGridView(
             Column(
                 modifier = Modifier
                     .width(TIME_LABEL_WIDTH)
-                    .padding(start = 10.dp)
+                    .padding(start = 8.dp, end = 2.dp)
             ) {
                 BareText(
                     text = "${selectedWeekMonday.monthValue}",

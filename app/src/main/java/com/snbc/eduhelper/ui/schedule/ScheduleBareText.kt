@@ -27,7 +27,8 @@ internal fun BareText(
     lineHeight: TextUnit = TextUnit.Unspecified,
     letterSpacing: TextUnit = TextUnit.Unspecified,
     textAlign: TextAlign? = null,
-    maxLines: Int = Int.MAX_VALUE
+    maxLines: Int = Int.MAX_VALUE,
+    softWrap: Boolean = true,
 ) {
     val onWallpaper = LocalOnWallpaper.current
 
@@ -41,6 +42,7 @@ internal fun BareText(
         letterSpacing = letterSpacing,
         textAlign = textAlign,
         maxLines = maxLines,
+        softWrap = softWrap,
         style = MiuixTheme.textStyles.main.copy(
             shadow = if (onWallpaper) {
                 Shadow(color = Color.Black.copy(alpha = 0.45f), blurRadius = 8f)

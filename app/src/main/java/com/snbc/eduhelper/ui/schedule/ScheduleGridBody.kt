@@ -33,7 +33,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 import java.time.LocalDate
 
 /** Width of the column of periods down the left. The row of days leaves the same room. */
-internal val TIME_LABEL_WIDTH: Dp = 40.dp
+internal val TIME_LABEL_WIDTH: Dp = 46.dp
 
 /**
  * Shortest a period is drawn. A day that does not fit at it keeps it and scrolls, rather than
@@ -106,27 +106,36 @@ internal fun ScheduleGridBody(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(sectionHeight)
-                        .padding(start = 10.dp, top = 5.dp)
+                        .padding(start = 8.dp, end = 2.dp, top = 4.dp)
                 ) {
                     BareText(
                         text = "${section.section}",
                         color = colors.onSurface,
-                        fontSize = MiuixTheme.textStyles.body1.fontSize,
-                        fontWeight = FontWeight.Medium
+                        fontSize = 14.sp,
+                        lineHeight = 17.sp,
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 1,
+                        softWrap = false,
                     )
                     BareText(
                         text = section.startTime,
                         color = secondaryTextColor(),
-                        fontSize = MiuixTheme.textStyles.footnote2.fontSize,
-                        lineHeight = 13.sp,
-                        textAlign = TextAlign.Start
+                        fontSize = 10.sp,
+                        lineHeight = 12.sp,
+                        letterSpacing = (-0.2).sp,
+                        textAlign = TextAlign.Start,
+                        maxLines = 1,
+                        softWrap = false,
                     )
                     BareText(
                         text = section.endTime,
                         color = secondaryTextColor(),
-                        fontSize = MiuixTheme.textStyles.footnote2.fontSize,
-                        lineHeight = 13.sp,
-                        textAlign = TextAlign.Start
+                        fontSize = 10.sp,
+                        lineHeight = 12.sp,
+                        letterSpacing = (-0.2).sp,
+                        textAlign = TextAlign.Start,
+                        maxLines = 1,
+                        softWrap = false,
                     )
                 }
             }

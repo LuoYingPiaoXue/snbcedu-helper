@@ -82,7 +82,7 @@ fun ScheduleHeader(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(start = 10.dp, end = 10.dp)
+            .padding(start = 8.dp, end = 10.dp)
             .padding(top = 10.dp, bottom = 6.dp)
             .animateContentSize(),
         horizontalArrangement = Arrangement.SpaceBetween,
